@@ -912,59 +912,13 @@ body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
 .lumo-conflict{background:#fff4e9;border:1px solid #f0bc8c;border-radius:15px;padding:12px;margin:10px 0}.lumo-conflict strong{font-size:13px}.lumo-conflict p{font-size:12px!important;margin:6px 0!important}.lumo-conflict .lumo-conflict-actions{display:flex;gap:6px}.lumo-conflict button{font-size:12px;border:1px solid #dfb28d;background:#fff}.lumo-conflict button[data-cloud-choice="remote"]{background:#fdfbf8}.lumo-conflict button[data-cloud-choice="local"]{background:#1e1b17;color:#fff}
 
 .lumo-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-</style></head><body><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
+</style><style>.lumo-gate-shell{display:grid;grid-template-columns:minmax(0,420px);justify-content:center;min-height:0}.lumo-gate-entry .lumo-gate-logo{color:inherit;margin-bottom:18px}.item-icon:has(.item-photo),.item-photo{background:#fff!important}.item-photo{object-fit:contain!important;padding:3px}</style></head><body><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
 <div class="lumo-gate-shell">
-  <section class="lumo-gate-story" aria-labelledby="lumo-gate-title">
-    <header class="lumo-gate-header">
-      <div class="lumo-gate-logo" aria-label="Lumo">lumo<span>.</span></div>
-      <span class="lumo-gate-header-note">Compras mais leves, juntos.</span>
-    </header>
-    <div class="lumo-gate-intro">
-      <h1 id="lumo-gate-title">Sua lista.<br><span>Todo mundo junto.</span></h1>
-      <p>Da cozinha ao mercado, cada item no seu lugar. E todo mundo na mesma página.</p>
-    </div>
-    <div class="lumo-gate-art" aria-hidden="true">
-      <svg class="lumo-gate-illustration" viewBox="0 0 440 285" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-        <ellipse cx="234" cy="256" rx="128" ry="15" fill="#0b1426" opacity=".24"/>
-        <g class="lumo-gate-note">
-          <rect x="33" y="81" width="125" height="137" rx="20" transform="rotate(-12 33 81)" fill="#F9F9F3"/>
-          <rect x="60" y="117" width="13" height="13" rx="4" transform="rotate(-12 60 117)" fill="#FF983B"/>
-          <path d="m63 122 3 3 5-7" stroke="#182336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="m85 116 44-9M91 140l35-7M95 163l40-8" stroke="#A1A5A8" stroke-width="7" stroke-linecap="round"/>
-          <rect x="70" y="146" width="13" height="13" rx="4" transform="rotate(-12 70 146)" fill="#FFD5B1"/>
-        </g>
-        <g class="lumo-gate-orbit">
-          <circle cx="349" cy="65" r="27" fill="#F3FAE7"/>
-          <path d="M338 65h22m-11-11v22" stroke="#6FAD44" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="113" cy="42" r="7" fill="#FFBB68"/>
-          <path d="m367 198 7 7 15-18" stroke="#A6D875" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-        <g class="lumo-gate-fruit">
-          <path d="M219 54c-3-22 12-40 34-37-2 23-16 36-34 37Z" fill="#88C65E"/>
-          <path d="M226 58c-5-16-18-25-36-24 5 19 17 29 36 24Z" fill="#6EA64D"/>
-          <path d="M222 61c-3-11-1-19 5-27" stroke="#396E39" stroke-width="6" stroke-linecap="round"/>
-          <path d="M334 156c0 72-51 113-111 113s-110-41-110-113C113 88 162 55 223 55s111 33 111 101Z" fill="#FFAC38"/>
-          <path d="M320 141c0 62-43 112-99 112s-99-50-99-112c0-62 43-78 99-78s99 16 99 78Z" fill="#FFB542"/>
-          <path d="M161 121c8-21 26-32 40-34" stroke="#FFE2A0" stroke-width="16" stroke-linecap="round" opacity=".85"/>
-          <ellipse cx="183" cy="165" rx="9" ry="13" fill="#202B32"/>
-          <ellipse cx="263" cy="165" rx="9" ry="13" fill="#202B32"/>
-          <circle cx="166" cy="189" r="15" fill="#FF8B78" opacity=".8"/>
-          <circle cx="280" cy="189" r="15" fill="#FF8B78" opacity=".8"/>
-          <path d="M208 196q15 17 30 0" stroke="#202B32" stroke-width="6" stroke-linecap="round"/>
-          <path d="M136 216q-22 9-27-4M311 216q20 5 25-11" stroke="#F39028" stroke-width="9" stroke-linecap="round"/>
-        </g>
-      </svg>
-    </div>
-    <div class="lumo-gate-benefits" aria-label="O que você faz no Lumo">
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l3 3 5-6M4 4h16v16H4z"/></svg> Listas em família</span>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6M17 4v6M5 11h14v9H5z"/></svg> Do planejamento à compra</span>
-    </div>
-  </section>
   <section class="lumo-gate-card" aria-labelledby="lumo-gate-enter-title">
     <div class="lumo-gate-entry">
-      <div class="lumo-gate-entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.6 6.6L20 12l-6.4 2.4L12 21l-1.6-6.6L4 12l6.4-2.4L12 3Z" fill="currentColor"/></svg></div>
-      <h2 id="lumo-gate-enter-title">Entre para começar</h2>
-      <p class="lumo-gate-description">Suas listas, seus produtos e quem compra com você. Tudo em um só lugar.</p>
+      <div class="lumo-gate-logo" aria-label="Lumo">lumo<span>.</span></div>
+      <h2 id="lumo-gate-enter-title">Suas compras, mais simples.</h2>
+      
       <p id="lumo-gate-message" role="status" aria-live="polite">Preparando seu espaço…</p>
       <button type="button" id="lumo-login-google" class="lumo-google-login" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C36 2.3 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2c1.9-5.8 7.1-9.9 13.4-9.9Z"/><path fill="#4285F4" d="M46.9 24.5c0-1.6-.2-3.2-.5-4.8H24v9.1h12.8c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.5-4.2 7.4-10.4 7.4-17.4Z"/><path fill="#FBBC05" d="M10.6 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-6.1L32 36c-2.2 1.5-4.9 2.4-8 2.4-6.3 0-11.5-4.1-13.4-9.8l-8 6.2C6.5 42.6 14.6 48 24 48Z"/></svg><span>Continuar com Google</span><span class="lumo-gate-button-end" aria-hidden="true">→</span></button>
       <p class="lumo-gate-privacy">Suas listas só são compartilhadas quando você escolher.</p>
@@ -1008,10 +962,11 @@ window.APP_BRANDING = Object.freeze({
     if (/leite|iogurte|queijo|manteiga|creme de leite|requeijao/.test(n)) return 'Laticínios';
     if (/carne|frango|linguica|presunto|hamburguer|salsicha|peixe/.test(n)) return 'Carnes';
     if (/\b(?:banana|maca|tomate|alface|batata|cebola|fruta|verdura|legume)s?\b/.test(n)) return 'Hortifruti';
-    if (/sabao|shampoo|detergente|desinfetante|creme skala|sabonete/.test(n)) return 'Higiene e limpeza';
+    if (/sabao|shampoo|detergente|desinfetante|creme skala|sabonete|papel toalha|papel higienico|amaciante|agua sanitaria|multiuso/.test(n)) return 'Higiene e limpeza';
     if (/remedio|farmacia|vitamina/.test(n)) return 'Farmácia';
     if (/agua|suco|refrigerante|vinho|cha|cafe/.test(n)) return 'Bebidas';
-    return 'Mercearia';
+    if (/\b(?:arroz|feijao|sal|acucar|farinha|macarrao|oleo|azeite|milho|aveia|tempero)s?\b/.test(n)) return 'Mercearia';
+    return 'Sem categoria';
   };
 
   /* Referências públicas pontuais conferidas em 12/11/2026. Não é um espelho do catálogo.
@@ -2092,7 +2047,7 @@ case'price-quick':return it?formModal('Preço de '+it.name,
   field('Preço unitário (R$)','price',it.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99" required autofocus')+
   '<button type="button" class="btn btn-outline btn-full mb-14" data-action="price-quick-details">Editar dados do produto</button>',
   'Salvar preço','Cancelar','price-quick'):'';
- case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
+ case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Sem categoria','Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
 case'paste-preview':{
  const batch=draftShoppingImport;
  if(!batch)return '';
@@ -2614,7 +2569,7 @@ async function recognizeProductLabel(file){
  if(file.size>12_000_000)throw Error('Foto da embalagem acima de 12 MB.');
  if(!file.type.startsWith('image/'))throw Error('Envie uma foto da embalagem.');
  // Original scanned EAN stays attached if available. A photo never invents the GTIN.
- labelOrigin=modal==='item-edit'?{...modalData}:{barcode:'',name:'',category:'Mercearia',qty:1,unit:'un'};
+ labelOrigin=modal==='item-edit'?{...modalData}:{barcode:'',name:'',category:'Sem categoria',qty:1,unit:'un'};
  toast('Lendo o nome na embalagem...');
  let text='';
  if(typeof window.TextDetector==='function'){
@@ -2998,7 +2953,7 @@ async function handleCode(code,context){const val=String(code||'').trim();if(!va
  const prior=Cat.findMatch({barcode:canonical},{entries:Cat.allEntries(state.marketProducts),mappings:state.marketMappings});
  if(prior){const e=prior.entry;modal='item-edit';modalData={name:e.name,details:[e.brand,e.pack].filter(Boolean).join(' · '),barcode:val,imageUrl:e.imageUrl||'',category:e.category||C.category(e.name),sourceHint:'EAN encontrado em '+(e.source||catalogMarketName(e.marketId))+'. Confira antes de salvar.'};render();toast('Produto encontrado no catálogo unificado.');return;}
  modal='barcode-working';modalData={barcode:val};render();
- const item={name:'',details:'',barcode:val,unitPriceCents:0,category:'Mercearia'};
+ const item={name:'',details:'',barcode:val,unitPriceCents:0,category:'Sem categoria'};
  try{
   const lookup=await Cat.queryOpenCatalog(val,{cache:state.catalogLookups||{},timeoutMs:1200});
   if(lookup.status==='found'&&lookup.product){const product=lookup.product;item.name=product.name;item.details=[product.brand,product.pack].filter(Boolean).join(' · ');item.category=C.category(item.name);item.imageUrl=product.imageUrl||'';item.sourceHint='Fonte: '+product.source+' · dados colaborativos; confirme a embalagem.';
