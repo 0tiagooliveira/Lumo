@@ -1457,21 +1457,23 @@ function importCatalog(text,filename,marketId){const src=String(text||'');if(src
 const CACHE_TTL_MS=14*24*60*60*1000;
 async function queryOpenCatalog(barcode,{fetchImpl=typeof fetch==='function'?fetch:null,cache={},now=Date.now(),timeoutMs=5000}={}){
  const code=gtinKey(barcode);if(!code)throw Error('EAN/GTIN inválido.');
- const cached=cache[code];if(cached&&Number.isFinite(cached.at)&&now-cached.at<CACHE_TTL_MS)return {...cached,fromCache:true};
+ const cached=cache[code];if(cached?.status==='found'&&Number.isFinite(cached.at)&&now-cached.at<CACHE_TTL_MS)return {...cached,fromCache:true};
  if(!fetchImpl)return {code,product:null,status:'offline',at:now};
  let lastStatus='not_found';
- for(const src of SOURCES){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{
+ const results=await Promise.all(SOURCES.map(async src=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{
   const url=`https://${src.host}/api/v3/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_pt,brands,quantity,product_type,image_front_small_url,image_front_url,image_url`;
   const res=await fetchImpl(url,{signal:controller.signal,headers:{Accept:'application/json'}});
-  if(res.status===429||res.status===503){lastStatus='limited';break;}
-  if(!res.ok){lastStatus=res.status===404?'not_found':'unavailable';continue;}
+  if(res.status===429||res.status===503){lastStatus='limited';return null;}
+  if(!res.ok){lastStatus=res.status===404?'not_found':'unavailable';return null;}
   const body=await res.json(),obj=body.product||{};
   const returnedCode=gtinKey(body.code||obj.code||'');
-  if(returnedCode&&returnedCode!==code){lastStatus='unavailable';continue;}
+  if(returnedCode!==code){lastStatus='unavailable';return null;}
   const name=String(obj.product_name_pt||obj.product_name||'').trim();
   if(name){const product={barcode:code,name:name.slice(0,180),brand:String(obj.brands||'').slice(0,80),pack:String(obj.quantity||'').slice(0,55),imageUrl:String(obj.image_front_small_url||obj.image_front_url||obj.image_url||''),source:src.name,sourceId:src.id,license:src.license,sourceUrl:`https://${src.host}/product/${encodeURIComponent(code)}`};return {code,product,status:'found',at:now};}
- }catch(err){lastStatus=err?.name==='AbortError'?'timeout':'unavailable';}finally{clearTimeout(timer);}}
- return {code,product:null,status:lastStatus,at:now};
+ }catch(err){lastStatus=err?.name==='AbortError'?'timeout':'unavailable';}finally{clearTimeout(timer);}
+ return null;
+ }));
+ return results.find(Boolean)||{code,product:null,status:lastStatus,at:now};
 }
 return {MARKETS,SOURCES,MUFFATO_REFERENCES,BUNDLED_PRODUCTS,allEntries,browseCatalog,suggestByName,guessMarket,gtinKey,measure,mismatch,marketById,safeProductUrl,searchLink,normalizeEntry,mergeEntries,findMatch,applyMatch,parseDelimited,importCatalog,queryOpenCatalog,CACHE_TTL_MS};
 });
@@ -1616,7 +1618,7 @@ let scannerDeviceId=null;
 function scannerMediaConstraints(){
  return {audio:false,video:{
   ...(scannerDeviceId?{deviceId:{exact:scannerDeviceId}}:{facingMode:{ideal:scannerFacing}}),
-  width:{ideal:1280},height:{ideal:720},frameRate:{ideal:12,max:15}
+  width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24}
  }};
 }
 async function tuneScannerTrack(stream){
@@ -1910,21 +1912,17 @@ function pumpPhotoLookups(){
 // could mislead the user about the brand, volume or packaging.
 function listProductPhoto(item){
  const barcode=C.barcodeKey(item?.barcode||'');
- const direct=imageFromCatalog(item);if(direct)return direct;
  const references=Cat.allEntries(state.marketProducts);
- if(barcode){
+ if(C.validGTIN(barcode)){
   const cached=state.catalogLookups?.[barcode]?.product;
-  const catalog=state.catalog?.find(x=>C.barcodeKey(x.barcode)===barcode);
   const reference=references.find(x=>C.barcodeKey(x.barcode)===barcode);
-  const image=imageFromCatalog(cached)||imageFromCatalog(catalog)||imageFromCatalog(reference);
+  const image=(C.barcodeKey(cached?.barcode||'')===barcode?imageFromCatalog(cached):'')||imageFromCatalog(reference);
   const lastLookup=state.catalogLookups?.[barcode];
   const staleLookup=lastLookup&&Number.isFinite(lastLookup.at)&&Date.now()-lastLookup.at>=Cat.CACHE_TTL_MS;
   if((!image||staleLookup)&&C.validGTIN(barcode))schedulePhotoLookup(barcode);
   return image;
  }
- const title=C.normalize(item?.name||'');
- const exact=references.find(x=>C.normalize(x.name)===title);
- return imageFromCatalog(exact);
+ return '';
 }
 function listProductArtwork(item){
  const src=listProductPhoto(item);
@@ -2955,7 +2953,7 @@ async function handleCode(code,context){const val=String(code||'').trim();if(!va
  modal='barcode-working';modalData={barcode:val};render();
  const item={name:'',details:'',barcode:val,unitPriceCents:0,category:'Sem categoria'};
  try{
-  const lookup=await Cat.queryOpenCatalog(val,{cache:state.catalogLookups||{},timeoutMs:1200});
+  const lookup=await Cat.queryOpenCatalog(val,{cache:state.catalogLookups||{},timeoutMs:4000});
   if(lookup.status==='found'&&lookup.product){const product=lookup.product;item.name=product.name;item.details=[product.brand,product.pack].filter(Boolean).join(' · ');item.category=C.category(item.name);item.imageUrl=product.imageUrl||'';item.sourceHint='Fonte: '+product.source+' · dados colaborativos; confirme a embalagem.';
    state.catalogLookups=state.catalogLookups||{};state.catalogLookups[canonical]=lookup;save();toast('Produto encontrado em base aberta. Confira os dados.');
   }else toast(lookup.status==='limited'?'Base aberta limitou consultas. Você pode cadastrar manualmente.':'Código lido, mas sem produto nas bases. Fotografe o rótulo ou informe o nome.');
