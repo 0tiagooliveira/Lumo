@@ -6,7 +6,7 @@ const compact=/^(?:(?:\d{1,3})\s+)?(?:(?:\d{5,14})\s+)?(.{3,110}?)\s+(\d{1,4}(?:
 const skip=/\b(?:DOCUMENTO AUXILIAR|DANFE|CHAVE DE ACESSO|CPF|CNPJ|CONSUMIDOR|TRIBUTOS|VALOR TOTAL|TOTAL DA NOTA|EMISS[AÃ]O|PAGAMENTO|DESCONTO|FORMA DE PAGAMENTO|PROTOCOLO|CONSULTE|IMPRIMIR|P[ÁA]GINA|S[ÉE]RIE)\b/i;
 const qtyRe=/\b(?:Qtde?\.?|Qtd\.?|Quantidade)\s*[:.]?\s*(\d{1,5}(?:[.,]\d{1,3})?)/i;
 const unitRe=/\b(?:UN|Unid|Unidade)\s*[:.]?\s*(UN|UND|UNID|KG|G|L|ML|PC|PCT)\b/i;
-const priceRe=/\b(?:Vl\.?\s*Unit\.?|Valor\s+Unit[aá]rio|Vlr\s+Unit\.?|Pre[cç]o\s+Unit[aá]rio)\s*[:.]?\s*(?:R\$\s*)?(\d{1,8}(?:\.\d{3})*,\d{2}|\d{1,8}[.,]\d{2})/i;
+const priceRe=/\b(?:Vl\.?\s*Unit\.?|Valor\s+Unit[aá]rio|Vlr\s+Unit\.?|Pre[cç]o\s+Unit[aá]rio)\s*[:.]?\s*(?:R\$\s*)?(\d{1,8}(?:\.\d{3})*,\d{1,8}|\d{1,8}(?:[.,]\d{1,8})?)/i;
 const totalRe=/\b(?:Vl\.?\s*Total|Valor\s+Total|Vlr\s*Total)\s*[:.]?\s*(?:R\$\s*)?(\d{1,8}(?:\.\d{3})*,\d{2}|\d{1,8}[.,]\d{2})/i;
 function moneyCents(value){
  const s=String(value||'').replace(/\s/g,'');
@@ -19,9 +19,10 @@ function moneyCents(value){
 const units={UN:'un',UND:'un',UNID:'un',KG:'kg',G:'g',L:'l',ML:'ml',PC:'un',PCT:'un'};
 function item(name,qty,unit,price,total,line){
  const n=String(name).trim().replace(/\s+/g,' '),q=Number(String(qty).replace(',','.'));
- const p=moneyCents(price),t=moneyCents(total);
- if(n.length<3||n.length>160||skip.test(n)||!Number.isFinite(q)||q<=0||q>=10000||p===null||t===null)return null;
- if(Math.abs(Math.round(p*q)-t)>Math.max(3,Math.round(t*.04)))return null;
+ const unitValue=Number(String(price).includes(',')?String(price).replace(/\./g,'').replace(',','.'):price);
+ const p=Math.round(unitValue*100),t=moneyCents(total);
+ if(n.length<3||n.length>160||skip.test(n)||!Number.isFinite(q)||q<=0||q>=10000||!Number.isSafeInteger(p)||p<0||t===null)return null;
+ if(Math.abs(Math.round(unitValue*q*100)-t)>Math.max(3,Math.round(t*.04)))return null;
  return{name:n,qty:q,unit:units[String(unit).toUpperCase()]||'un',unitPriceCents:p,totalCents:t,line};
 }
 export function parseFiscalPdfFallback(input){
@@ -44,10 +45,11 @@ export function parseFiscalPdfFallback(input){
   if(!header||skip.test(header[1]))continue;
   const following=[line.slice(header[0].length)];
   for(let j=i+1;j<Math.min(lines.length,i+9);j++){
-   if(j>i+1&&/\(\s*C[oó]d/i.test(lines[j]))break;
+   if(/\(\s*C[oó]d/i.test(lines[j]))break;
    if(/^(?:Valor a pagar|TOTAL DA NOTA|Chave de acesso)/i.test(lines[j]))break;
    following.push(lines[j]);
-   if(totalRe.test(following.join(' ')))break;
+   const block=following.join(' ');
+   if(totalRe.test(block)&&qtyRe.test(block)&&priceRe.test(block))break;
   }
   const text=following.join(' '),q=text.match(qtyRe),u=text.match(unitRe),p=text.match(priceRe),t=text.match(totalRe);
   if(!q||!p||!t)continue;
