@@ -896,6 +896,35 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .lumo-loading-frame header :is(i,b),.lumo-loading-title,.lumo-loading-feature :is(b,em),.lumo-loading-nav i,.lumo-skeleton-row :is(i,b,em,strong){background:var(--soft);border-radius:8px;animation:lumo-skeleton-breathe 1.4s ease-in-out infinite alternate}
 @keyframes lumo-skeleton-breathe{from{opacity:.58}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.lumo-loading-frame *, .lumo-loading-nav *, .lumo-skeleton-row *{animation:none!important}}
+
+.bottom-nav{width:min(calc(100% - 24px),530px);padding:4px;bottom:calc(7px + var(--safe-bottom));border-radius:17px;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+.bottom-nav .nav-link,.bottom-nav .nav-link[data-to=purchase].active{height:45px;min-height:45px;margin:0;border-radius:12px;gap:2px;font-size:10px}
+.bottom-nav .nav-link svg,.bottom-nav .nav-link[data-to=purchase] svg{width:19px;height:19px}
+.market-home-head,.market-home-heading,.market-home-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.market-home-head{margin:0 0 14px}
+.market-home-head .btn{white-space:nowrap}
+.market-home-overview,.market-home-list,.market-home-categories{border:1px solid var(--border);border-radius:19px;background:var(--surface);padding:16px;margin-bottom:13px}
+.market-home-overview{background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface) 65%)}
+.market-home-heading h2,.market-home-list h2{font-size:15px;text-transform:capitalize;margin:0}
+.market-home-heading span,.market-home-detail,.market-home-list p,.market-home-list small,.market-home-categories p{font-size:12px;color:var(--muted)}
+.market-home-total{font-size:clamp(30px,8vw,44px);font-weight:700;letter-spacing:-.055em;line-height:1.2;margin-top:5px;font-variant-numeric:tabular-nums}
+.market-home-detail{margin:3px 0 8px}
+.market-home-detail strong{color:var(--ink2)}
+.market-month-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}
+.market-month-bars button{height:97px;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:end;gap:5px;padding:5px 0;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer}
+.market-month-bars button i{height:var(--bar-height);width:min(55%,30px);border-radius:5px 5px 3px 3px;background:color-mix(in srgb,var(--accent) 25%,var(--surface))}
+.market-month-bars button[aria-pressed=true]{border-color:var(--border);background:var(--surface);color:var(--ink)}
+.market-month-bars button[aria-pressed=true] i,.market-category-track i{background:var(--accent)}
+.market-home-list{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.market-list-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.market-list-heading h2{overflow-wrap:anywhere}
+.market-home-list p{margin:2px 0 0}
+.market-home-categories h2{font-size:17px;margin:0 0 4px}
+.market-home-categories ul{padding:0;margin:10px 0 0;list-style:none;display:grid;gap:12px}
+.market-home-categories li{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:13px}
+.market-category-track{grid-column:1/-1;height:5px;border-radius:4px;background:var(--soft);overflow:hidden}
+.market-category-track i{display:block;width:var(--bar-height);height:100%;border-radius:4px}
+.market-home-actions{justify-content:flex-start;flex-wrap:wrap}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -2044,31 +2073,66 @@ else if(onboardStep===2){content=`${mascot('step-illust')}<h1>Uma compra com men
 else if(onboardStep===3){content=`<h1>Qual vai ser sua primeira lista?</h1><p>Ela já nasce pronta para receber produtos.</p>${['Mercado do mês','Feira','Farmácia','Churrasco'].map(s=>`<button class="option-card ${onboardDraft.listName===s?'selected':''}" data-action="onboard-list" data-value="${esc(s)}">${esc(s)}</button>`).join('')}<input id="onboard-custom" class="input" maxlength="80" placeholder="Ou escreva outro nome..." value="${esc(['Mercado do mês','Feira','Farmácia','Churrasco'].includes(onboardDraft.listName)?'':onboardDraft.listName)}" aria-label="Nome personalizado da lista">`;
 }else{content=`${mascot('step-illust')}<h1>Prontinho.<br>Vamos às compras!</h1><p>Sua primeira lista: <strong>${esc(onboardDraft.listName)}</strong>.</p><div class="card"><p>🧡 Tudo que você cadastrar ficará salvo neste dispositivo. Você pode exportar um backup em Configurações.</p></div>`;}
 return `<div class="onboard" ${onboardStep===4?'data-accent="yes"':''}><div class="onboard-head"><button class="icon-btn" data-action="onboard-back" ${onboardStep===0?'disabled':''} aria-label="Etapa anterior">${icon('back')}</button><button class="text-link" data-action="onboard-skip">${onboardStep===4?'Concluir':'Pular'}</button></div>${steps}<div class="step-main">${content}</div><div class="step-footer"><button class="btn btn-dark btn-full" data-action="onboard-next">${onboardStep===4?'Entrar no aplicativo':'Continuar'} ${icon('forward')}</button></div></div>`;}
+let marketMonth='';
+const marketDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function marketOverview(purchases,receipts,today,selected){
+ const linked=new Set(purchases.map(p=>p.receiptId).filter(Boolean));
+ const records=[...purchases,...receipts.filter(r=>!linked.has(r.id)&&receiptKnownTotal(r))]
+  .filter(row=>/^\d{4}-\d{2}-\d{2}/.test(row.date||'')&&row.date.slice(0,10)<=today&&Number.isFinite(row.totalCents)&&row.totalCents>=0);
+ const [year,month]=today.split('-').map(Number);
+ const key=(offset)=>new Date(Date.UTC(year,month-1+offset,1)).toISOString().slice(0,7);
+ const sum=rows=>rows.reduce((v,row)=>v+row.totalCents,0);
+ const months=Array.from({length:6},(_,i)=>{
+  const id=key(i-5),rows=records.filter(row=>row.date.slice(0,7)===id);
+  return {id,rows,total:sum(rows)};
+ });
+ const active=months.find(row=>row.id===selected)||months.at(-1);
+ const [y,m]=active.id.split('-').map(Number);
+ const priorId=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
+ const current=active.id===today.slice(0,7);
+ const previous=records.filter(row=>row.date.slice(0,7)===priorId&&(!current||row.date.slice(8,10)<=today.slice(8,10)));
+ const categories=new Map();
+ for(const row of active.rows){
+  for(const item of row.items||[]){
+   const cents=item.totalCents??C.lineTotal(item);
+   if(!Number.isFinite(cents)||cents<=0)continue;
+   const category=item.category&&!['Sem categoria','Mercearia','Outros'].includes(item.category)?item.category:fiscalCategory(item.name||'');
+   categories.set(category,(categories.get(category)||0)+cents);
+  }
+ }
+ return {months,active,current,previousTotal:sum(previous),hasComparison:Boolean(previous.length&&active.rows.length),categories:[...categories].sort((a,b)=>b[1]-a[1])};
+}
+function marketMonthLabel(id,short=false){
+ return new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',month:short?'short':'long',...(short?{}:{year:'numeric'})}).format(new Date(id+'-01T00:00:00Z')).replace(/\.$/,'');
+}
 function home(){
-  const latest=visiblePurchases().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,2);
-  const l=activeList();
-  const count=l?itemsFor(l.id).filter(x=>x.status==='pending').length:0;
-  return `${header()}
-  <section class="home-intro">
-    <h1 class="display">Tudo na lista.<br><span class="accent-word">Nada na cabeça.</span></h1>
-    <p class="subhead">${esc(state.userName?`Oi, ${state.userName}! `:'')}Faça sua lista, aproveite a compra e deixe os números com a gente.</p>
-  </section>
-  <section class="hero">
-    <span class="hero-ornament" aria-hidden="true"></span>
-    <div class="row spread">${mascot()}</div>
-    <h1 class="mt-14">${esc(l?.name||'Sua próxima lista começa aqui')}</h1>
-    <p class="mt-6">${l?`${count} ${count===1?'item esperando':'itens esperando'} por você`:'Uma boa compra começa com um plano simples'}</p>
-    <div class="hero-inset"><div class="row spread"><div><div class="tiny">TOTAL PREVISTO</div><div class="hero-value">${money(C.listTotal(l?itemsFor(l.id).filter(x=>x.status!=='missing'):[]))}</div></div><button class="btn btn-dark" data-action="nav" data-to="${l?'list':'lists'}" ${l?`data-list-id="${l.id}"`:''}>${l?'Ver minha lista':'Criar lista'} ${icon('forward')}</button></div></div>
-  </section>
-  <div class="section-head"><h2>O que vamos fazer?</h2></div>
-  <div class="home-grid">
-    <button class="home-tile" data-action="nav" data-to="lists"><span>${icon('lists',27)}</span><div><h3>Minhas listas</h3><small>${state.lists.length} lista(s) organizadas</small></div></button>
-    <button class="home-tile" data-action="nav" data-to="purchase"><span>${icon('cart',27)}</span><div><h3>No mercado</h3><small>Marque o que entrou no carrinho</small></div></button>
-    <button class="home-tile" data-action="nav" data-to="note"><span>${icon('scan',27)}</span><div><h3>Ler uma nota</h3><small>QR, XML e foto do cupom</small></div></button>
-    <button class="home-tile" data-action="nav" data-to="history"><span>${icon('clock',27)}</span><div><h3>Meu histórico</h3><small>${state.purchases.length} compra(s) guardadas</small></div></button>
-  </div>
-  <div class="row mt-14"><button class="btn btn-outline btn-full" data-action="catalog-browse">${icon('search',17)} Buscar no catálogo dos mercados</button></div><div class="section-head"><h2>Últimas compras</h2><button class="btn btn-soft btn-sm" data-action="nav" data-to="history">Ver tudo ${icon('forward',15)}</button></div>
-  ${latest.length?latest.map(p=>historyCard(p)).join(''):`<div class="card"><div class="row">${mascot('hero-mascot')}<p class="muted">Seu histórico começa na primeira compra. Quando finalizar uma, ela aparece por aqui. 🧡</p></div></div>`}`;
+ const purchases=visiblePurchases();
+ const overview=marketOverview(purchases,state.receipts,marketDay(),marketMonth);
+ const {active,months,current,previousTotal,hasComparison,categories}=overview;
+ const max=Math.max(1,...months.map(m=>m.total));
+ const delta=active.total-previousTotal;
+ const l=activeList(),pending=l?itemsFor(l.id).filter(item=>item.status==='pending'):[];
+ const preview=estimatedListTotal(pending,listPriceReferences(pending));
+ const recent=purchases.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,2);
+ const categoryTotal=categories.reduce((sum,row)=>sum+row[1],0);
+ const top=categories.slice(0,4),others=categoryTotal-top.reduce((sum,row)=>sum+row[1],0);
+ if(others)top.push(['Demais categorias',others]);
+ return `${header()}
+ <div class="market-home-head"><h1 class="page-title">Meu mercado</h1><button class="btn btn-soft btn-sm" data-action="nav" data-to="note">${icon('scan',17)} Importar nota</button></div>
+ <section class="market-home-overview" aria-labelledby="market-home-month">
+  <header class="market-home-heading"><h2 id="market-home-month">${esc(marketMonthLabel(active.id))}</h2><span>${active.rows.length} ${active.rows.length===1?'compra':'compras'}</span></header>
+  <div class="market-home-total">${active.rows.length?money(active.total):'—'}</div>
+  <p class="market-home-detail">${hasComparison?`<strong>${money(Math.abs(delta))} ${delta>0?'a mais':delta<0?'a menos':'de diferença'}</strong> vs. ${current?'mesmo período do mês anterior':'mês anterior'}`:active.rows.length?'Total registrado no mês':'Sem compras registradas no mês'}</p>
+  <div class="market-month-bars" role="group" aria-label="Gastos por mês. Selecione um mês para ver o detalhamento.">${months.map(entry=>`<button type="button" data-action="market-month" data-id="${entry.id}" aria-pressed="${entry.id===active.id}" aria-label="${esc(marketMonthLabel(entry.id))}: ${entry.rows.length?money(entry.total):'sem registros'}"><i style="--bar-height:${Math.max(4,Math.round(entry.total/max*100))}%" aria-hidden="true"></i><span>${esc(marketMonthLabel(entry.id,true))}</span></button>`).join('')}</div>
+ </section>
+ <section class="market-home-list">
+  <div class="market-list-heading"><span class="history-type">${icon('lists',20)}</span><div><small>Próxima compra</small><h2>${esc(l?.name||'Sua lista')}</h2><p>${pending.length?`${pending.length} ${pending.length===1?'item pendente':'itens pendentes'}${preview.value?' · '+money(preview.value)+' estimados':''}${preview.missing?' · '+preview.missing+' sem preço':''}`:l?'Nenhum item pendente':'Crie uma lista para planejar a compra'}</p></div></div>
+  ${l?`<button class="btn btn-primary btn-sm" data-action="nav" data-to="list" data-list-id="${esc(l.id)}">Abrir lista ${icon('forward',15)}</button>`:`<button class="btn btn-primary btn-sm" data-action="new-list">Criar lista</button>`}
+ </section>
+ ${categories.length?`<section class="market-home-categories" aria-labelledby="market-category-title"><h2 id="market-category-title">Onde você gastou</h2><p>Valor dos itens por categoria, antes dos descontos da compra.</p>
+  <ul>${top.map(([name,cents])=>`<li><span>${esc(name)}</span><strong>${money(cents)}</strong><div class="market-category-track" aria-hidden="true"><i style="--bar-height:${(cents/categoryTotal*100).toFixed(1)}%"></i></div></li>`).join('')}</ul></section>`:''}
+ <div class="market-home-actions">${pending.length?`<button class="btn btn-soft btn-sm" data-action="nav" data-to="purchase" data-list-id="${esc(l.id)}">${icon('cart',17)} No mercado</button>`:''}<button class="btn btn-soft btn-sm" data-action="catalog-browse">${icon('search',17)} Buscar no catálogo</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="history">${icon('clock',17)} Histórico</button></div>
+ ${recent.length?`<div class="section-head"><h2>Últimas compras</h2></div><div class="history-entries">${recent.map(historyCard).join('')}</div>`:''}`;
 }
 function listsScreen(){return `${header()}<div class="row spread"><div><h1 class="page-title">Minhas listas</h1><p class="subhead">Quantas precisar, para cada ocasião.</p></div><button class="icon-btn on" data-action="new-list" aria-label="Criar lista">${icon('plus',25)}</button></div><div class="section-head"><h2>${state.lists.length} lista(s)</h2><button class="btn btn-primary btn-sm" data-action="new-list">${icon('plus',17)} Nova lista</button></div>${state.lists.length?state.lists.map(l=>{const its=itemsFor(l.id);return `<div class="list-card" role="button" tabindex="0" data-action="open-list" data-id="${l.id}"><div class="list-mark">${listIconArtwork(l.icon||'🛍️',29)}</div><div class="flex1"><h3>${esc(l.name)}</h3><p>${its.length} itens · ${its.filter(x=>x.status==='pending').length} pendentes · ${money(C.listTotal(its))}</p></div><button class="mini-btn icon-btn" data-action="edit-list" data-id="${l.id}" aria-label="Editar ${esc(l.name)}">${icon('edit',17)}</button><span class="chevron">${icon('chevron')}</span></div>`;}).join(''):`<div class="empty">${mascot('')}<h2>Sua primeira lista começa aqui</h2><p>Mercado, feira, farmácia... você escolhe.</p><button class="btn btn-primary" data-action="new-list">Criar lista</button></div>`}`;}
 function listScreen(){const l=activeList();if(!l)return `${header({back:'lists'})}<div class="empty"><h2>Nenhuma lista encontrada</h2><button class="btn btn-primary" data-action="new-list">Criar lista</button></div>`;const planned=itemsFor(l.id).filter(i=>i.status!=='missing'),estimates=listPriceReferences(planned),preview=estimatedListTotal(planned,estimates);let items=itemsFor(l.id).filter(i=>!filter||C.normalize(i.name+' '+i.category+' '+i.details).includes(C.normalize(filter)));const pending=items.filter(x=>x.status==='pending'),bought=items.filter(x=>x.status==='bought'),other=items.filter(x=>x.status==='missing'||x.status==='later');return `${header({back:'lists'})}<section class="page-accent"><div class="row spread"><div class="row" style="margin-left:auto"><button class="icon-btn" data-action="share-list" aria-label="Compartilhar lista">${icon('share')}</button><button class="icon-btn" data-action="edit-list" data-id="${l.id}" aria-label="Editar lista">${icon('edit')}</button></div></div><div class="row spread"><div class="flex1"><h1 class="page-title">${esc(l.name)}</h1><p>${itemsFor(l.id).length} itens • ${itemsFor(l.id).filter(x=>x.status==='bought').length} comprados</p></div>${mascot()}</div><div class="row spread mt-14"><div><div class="eyebrow">TOTAL ESTIMADO</div><div style="font-size:26px;font-weight:900">${preview.value?money(preview.value):'—'}</div>${preview.missing?`<small class="muted">${preview.missing} sem preço</small>`:''}</div><button class="btn btn-dark btn-sm" data-action="start-shopping">${icon('cart')} Começar compra</button></div><form class="quick-form compact" data-form="quick-add"><span class="q-icon">${icon('tag')}</span><input name="text" aria-label="Adicionar produto" placeholder="Adicionar... ex.: 2 leite" required autocomplete="off" maxlength="140"><button aria-label="Adicionar item" type="submit">+</button></form><div class="quick-product-matches" data-quick-product-matches hidden></div><div class="action-row actions-inside"><button data-action="voice-add">${icon('mic',18)} Falar</button><button data-action="paste-list">${icon('copy',18)} Colar lista</button><button data-action="scan-product">${icon('scan',18)} Escanear</button><button data-action="catalog-browse">${icon('search',18)} Catálogo</button></div></section><div class="row spread"><div class="tiny bold muted">${pending.length} PENDENTES</div><button class="btn btn-soft btn-sm" data-action="search-toggle">${icon('search',17)} Buscar</button></div><div id="search-box" style="${filter?'':'display:none'};margin-top:12px"><input class="input" name="search" id="product-search" placeholder="Buscar nesta lista..." value="${esc(filter)}"></div>${items.length?`${pending.length?`<h3 class="item-group-title">PARA COMPRAR</h3>${renderItems(pending,'list',estimates)}`:''}${bought.length?`<h3 class="item-group-title">NO CARRINHO · ${bought.length}</h3>${renderItems(bought)}`:''}${other.length?`<h3 class="item-group-title">NÃO ENCONTRADOS OU PARA DEPOIS</h3>${renderItems(other)}`:''}`:`<div class="empty">${mascot('')}<h2>O que está faltando?</h2><p>Adicione itens no campo acima, pelo nome, voz ou código de barras.</p></div>`}${itemsFor(l.id).some(i=>i.status==='bought')?`<button class="btn btn-outline btn-full mt-24" data-action="reset-list">${icon('refresh')} Preparar lista para outra compra</button>`:''}`;}
@@ -3531,6 +3595,13 @@ case'link-purchase-receipt':{
 case'unlink-purchase-receipt':{
  const cart=state.purchases.find(p=>p.id===id);
  if(cart&&receiptPurchaseForCart(cart)){change(()=>{delete cart.unifiedInto;});toast('Carrinho desvinculado.');}
+ break;
+}
+case'market-month':{
+ if(view!=='home'||!/^\d{4}-\d{2}$/.test(id))break;
+ marketMonth=id;
+ render();
+ document.querySelector('[data-action="market-month"][aria-pressed="true"]')?.focus({preventScroll:true});
  break;
 }
 case'purchase-detail':go('purchase-detail',{purchaseId:id});break;
