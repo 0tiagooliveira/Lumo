@@ -1,8 +1,14 @@
 // Miniaturas conferidas por GTIN. Cada linha contém somente metadados e a URL da foto.
 globalThis.LumoCatalogPackshots = [
+  ["320151", "7891000457467", "Bombom Nestlé Especialidades Caixa 220 g", "Nestlé", "https://www.supermuffato.com.br/bombom-nestle-especialidades-caixa-220g-320151/p", "./catalog/fotos/7891000457467.jpg"],
+  ["248736", "7622210596413", "Bombom Lacta Sortidos Caixa 250,6 g", "Lacta", "https://www.supermuffato.com.br/bombom-lacta-sortidos-caixa-2506g-248736/p", "./catalog/fotos/7622210596413.png"],
+  ["80695", "7891098010483", "Chá Leão Hortelã 15 sachês 15 g", "Leão", "https://www.supermuffato.com.br/cha-leao-hortela-15-saches-15g-80695/p", "./catalog/fotos/7891098010483.jpg"],
+  ["120659", "7896002363792", "Tortilha Rap10 Tradicional 297 g", "Rap10", "https://www.supermuffato.com.br/tortilha-rap-10-330-g-120659/p", "./catalog/fotos/7896002363792.jpg"],
+  ["186984", "7896002365420", "Tortilha Rap10 Integral 297 g", "Rap10", "https://www.supermuffato.com.br/pao-tortilha-integral-rap10-297g-186984/p", "./catalog/fotos/7896002365420.jpg"],
+  ["142847", "7896002364546", "Tortilha Rap10 Fit 297 g", "Rap10", "https://www.supermuffato.com.br/pao-tortilha-fit-rap10-297g-142847/p", "./catalog/fotos/7896002364546.jpg"],
   ["29359","","Repolho Verde Kg","Hortifruti","https://www.supermuffato.com.br/repolho-verde-kg-29359/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/370776-192-192/26291-1.jpg?v=638319588895000000"],
   ["3408","","Cenoura Kg","Hortifruti","https://www.supermuffato.com.br/cenoura-kg-3408/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/370739-192-192/4473-1.jpg?v=638319539490200000"],
-  ["835","","Banana Caturra/Nanica Kg","Hortifruti","https://www.supermuffato.com.br/banana-caturra-ou-nanica-kg-835/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/370719-192-192/635-1.jpg?v=638319509881130000"],
+  ["835","","Banana Caturra/Nanica Kg","Hortifruti","https://www.supermuffato.com.br/banana-caturra-ou-nanica-kg-835/p","./catalog/fotos/banana-caturra.jpg"],
   ["246650","6920354822223","Creme Dental Colgate Natural Extracts Coco e Gengibre 90g","Colgate","https://www.supermuffato.com.br/creme-dental-colgate-natural-extracts-detox-90-g-246650/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/428631-192-192/6920354822223.jpg?v=639089231862370000",false,1440,"2026-12-05"],
   ["227811","7622210696441","Refresco em pó Clight Sem Açúcar Morango 8g","Clight","https://www.supermuffato.com.br/refresco-em-po-morango-zero-acucar-clight-pacote-8g/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/386904-192-192/7622210696441---Bebida-em-Po-CLIGHT-Morango-8g---1.jpg?v=638780731536700000",false,180,"2026-12-05"],
   ["227814","7622210696632","Refresco em pó Clight Sem Açúcar Laranja 8g","Clight","https://www.supermuffato.com.br/refresco-em-po-clight-sem-acucar-laranja-8g-227814/p","https://muffatosupermercados.vtexassets.com/arquivos/ids/386886-192-192/7622210696632---Bebida-em-Po-CLIGHT-Laranja-8g---1.jpg?v=638531852670230000",false,180,"2026-12-05"],
