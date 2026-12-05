@@ -1509,7 +1509,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script src="./catalog/packshots.js?v=20261205-9"></script><script>
+</script><script src="./catalog/packshots.js?v=20261205-10"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -1542,7 +1542,7 @@ const MUFFATO_REFERENCES=Object.freeze([
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const marketById=id=>MARKETS.find(m=>m.id===id)||MARKETS[MARKETS.length-1];
 function guessMarket(receipt){const name=normalize(receipt?.store||'');if(!name)return '';return MARKETS.find(m=>m.id!=='outro'&&m.aliases.some(a=>name.includes(normalize(a))))?.id||'';}
-function gtinKey(input){const v=String(input||'').replace(/\D/g,'');if(![8,12,13,14].includes(v.length))return '';const ns=v.split('').map(Number),check=ns.pop(),sum=ns.reverse().reduce((a,n,i)=>a+n*(i%2?1:3),0);if((10-sum%10)%10!==check)return '';return v.length===12?'0'+v:v;}
+function gtinKey(input){const v=String(input||'').replace(/\D/g,'');if(![8,12,13,14].includes(v.length))return '';const ns=v.split('').map(Number),check=ns.pop(),sum=ns.reverse().reduce((a,n,i)=>a+n*(i%2?1:3),0);if((10-sum%10)%10!==check)return '';return v.length===12?'0'+v:v.length===14&&v.startsWith('0')?v.slice(1):v;}
 function measure(input){const m=String(input||'').match(/(?:^|[^\d])(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);if(!m)return null;const v=Number(m[1].replace(',','.'));const unit=m[2].toLowerCase();if(!Number.isFinite(v)||v<=0)return null;return {kind:unit==='g'||unit==='kg'?'peso':'volume',base:Math.round(v*((unit==='kg'||unit==='l')?1000:1))};}
 function mismatch(item,entry){const a=measure(item.originalName||item.name),b=measure(entry.pack||entry.name);if(!a||!b||a.kind===b.kind&&a.base===b.base)return '';return `Embalagens divergentes: nota “${(item.originalName||item.name).slice(0,75)}”; catálogo “${(entry.pack||entry.name).slice(0,75)}”. Revise antes de aceitar.`;}
 function safeProductUrl(raw,marketId){if(!raw)return '';try{const u=new URL(raw);const domain=marketById(marketId).domain;if(!domain||u.protocol!=='https:'||(u.hostname!==domain&&!u.hostname.endsWith('.'+domain)))return '';return u.href;}catch{return '';}}
@@ -1646,21 +1646,21 @@ function importCatalog(text,filename,marketId){const src=String(text||'');if(src
 const CACHE_TTL_MS=14*24*60*60*1000;
 async function queryOpenCatalog(barcode,{fetchImpl=typeof fetch==='function'?fetch:null,cache={},now=Date.now(),timeoutMs=5000}={}){
  const code=gtinKey(barcode);if(!code)throw Error('EAN/GTIN inválido.');
- const cached=cache[code];if(cached&&Number.isFinite(cached.at)&&now-cached.at<CACHE_TTL_MS)return {...cached,fromCache:true};
+ const cached=cache[code];if(cached&&Number.isFinite(cached.at)&&(cached.status==='found'||(cached.status==='not_found'&&now-cached.at<60000))&&now-cached.at<CACHE_TTL_MS)return {...cached,fromCache:true};
  if(!fetchImpl)return {code,product:null,status:'offline',at:now};
- let lastStatus='not_found';
+ const failures=new Set();
  for(const src of SOURCES){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{
   const url=`https://${src.host}/api/v3/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_pt,brands,quantity,product_type,image_front_small_url,image_front_url,image_url`;
   const res=await fetchImpl(url,{signal:controller.signal,headers:{Accept:'application/json'}});
-  if(res.status===429||res.status===503){lastStatus='limited';break;}
-  if(!res.ok){lastStatus=res.status===404?'not_found':'unavailable';continue;}
+  if(res.status===429||res.status===503){failures.add('limited');continue;}
+  if(!res.ok){if(res.status!==404)failures.add('unavailable');continue;}
   const body=await res.json(),obj=body.product||{};
   const returnedCode=gtinKey(body.code||obj.code||'');
-  if(returnedCode!==code){lastStatus='unavailable';continue;}
+  if(returnedCode!==code){failures.add('unavailable');continue;}
   const name=String(obj.product_name_pt||obj.product_name||'').trim();
   if(name){const product={barcode:code,name:name.slice(0,180),brand:String(obj.brands||'').slice(0,80),pack:String(obj.quantity||'').slice(0,55),imageUrl:String(obj.image_front_small_url||obj.image_front_url||obj.image_url||''),source:src.name,sourceId:src.id,license:src.license,sourceUrl:`https://${src.host}/product/${encodeURIComponent(code)}`};return {code,product,status:'found',at:now};}
- }catch(err){lastStatus=err?.name==='AbortError'?'timeout':'unavailable';}finally{clearTimeout(timer);}}
- return {code,product:null,status:lastStatus,at:now};
+ }catch(err){failures.add(err?.name==='AbortError'?'timeout':'unavailable');}finally{clearTimeout(timer);}}
+ return {code,product:null,status:['timeout','limited','unavailable'].find(status=>failures.has(status))||'not_found',at:now};
 }
 return {MARKETS,SOURCES,MUFFATO_REFERENCES,BUNDLED_PRODUCTS,VERIFIED_PACKSHOTS,VERIFIED_PHOTOS_BY_GTIN,allEntries,browseCatalog,muffatoProduct,searchMuffatoIndex,photoLinkMatches,suggestByName,guessMarket,gtinKey,measure,mismatch,marketById,safeProductUrl,searchLink,normalizeEntry,mergeEntries,findMatch,applyMatch,parseDelimited,importCatalog,queryOpenCatalog,CACHE_TTL_MS};
 });
@@ -4005,25 +4005,32 @@ async function handleCode(code,context){const val=String(code||'').trim();if(!va
  }
  if(duplicate){let count=0;change(()=>{duplicate.qty=Number((Number(duplicate.qty)+1).toFixed(3));duplicate.updatedAt=now();count=duplicate.qty;lastAnimatedItemId=duplicate.id;lastAnimationTime=Date.now();catalogUpsert(duplicate);});modal=null;render();toast(`${duplicate.name}: quantidade atualizada para ${count}.`);return;}
 
- const known=state.catalog.find(x=>C.barcodeKey(x.barcode)===canonical)||state.receipts.flatMap(r=>r.items||[]).find(x=>C.barcodeKey(x.barcode)===canonical)||state.purchases.flatMap(p=>p.items||[]).find(x=>C.barcodeKey(x.barcode)===canonical);
+ const known=state.catalog.find(x=>C.barcodeKey(x.barcode)===canonical)||state.receipts.flatMap(r=>r.items||[]).find(x=>productPhotoCode(x)===canonical)||state.purchases.flatMap(p=>p.items||[]).find(x=>productPhotoCode(x)===canonical);
  if(known&&!Cat.VERIFIED_PHOTOS_BY_GTIN.has(Cat.gtinKey(canonical))){modal='item-edit';modalData={name:known.name,details:known.details,barcode:val,category:known.category,priceEstimate:scanPrice(val),imageUrl:known.imageUrl||'',sourceHint:'Encontrado no seu histórico local.'};render();toast('Produto reconhecido no histórico.');return;}
  const prior=Cat.findMatch({barcode:canonical},{entries:Cat.allEntries(state.marketProducts),mappings:state.marketMappings});
  if(prior){const e=prior.entry;modal='item-edit';modalData={name:e.name,details:[e.brand,e.pack].filter(Boolean).join(' · '),barcode:val,priceEstimate:scanPrice(val,e),imageUrl:e.imageUrl||'',category:e.category||C.category(e.name),sourceHint:'EAN encontrado em '+(e.source||catalogMarketName(e.marketId))+'. Confira antes de salvar.'};render();toast('Produto encontrado no catálogo unificado.');return;}
  modal='barcode-working';modalData={barcode:val};render();
  const item={name:'',details:'',barcode:val,priceEstimate:scanPrice(val),category:'Mercearia'};
  try{
-  const reference=await lookupMuffatoBarcode(Cat.gtinKey(canonical));
+  const lookupPromise=navigator.onLine===false?Promise.resolve({status:'offline'}):
+   Cat.queryOpenCatalog(canonical,{cache:state.catalogLookups||{},timeoutMs:3000});
+  // Start both searches together. The retailer result takes precedence.
+  const reference=await lookupMuffatoBarcode(canonical);
   if(modal!=='barcode-working'||modalData.barcode!==val)return;
   if(reference){
    modal='item-edit';modalData={...item,name:reference.name,details:reference.brand,category:C.category(reference.name),imageUrl:reference.imageUrl,sourceHint:'EAN encontrado no Super Muffato. Confira a embalagem.'};render();return;
   }
-  const lookup=await Cat.queryOpenCatalog(val,{cache:state.catalogLookups||{},timeoutMs:1200});
+  const lookup=await lookupPromise;
   if(modal!=='barcode-working'||modalData.barcode!==val)return;
   if(lookup.status==='found'&&lookup.product){const product=lookup.product;item.name=product.name;item.details=[product.brand,product.pack].filter(Boolean).join(' · ');item.category=C.category(item.name);item.imageUrl=product.imageUrl||'';item.sourceHint='Fonte: '+product.source+' · dados colaborativos; confirme a embalagem.';
    state.catalogLookups=state.catalogLookups||{};state.catalogLookups[canonical]=lookup;save();toast('Produto encontrado em base aberta. Confira os dados.');
-  }else toast(lookup.status==='limited'?'Base aberta limitou consultas. Você pode cadastrar manualmente.':'Código lido, mas sem produto nas bases. Fotografe o rótulo ou informe o nome.');
- }catch(err){console.warn('Consulta de catálogo externo indisponível',err);toast('Consulta indisponível. Você pode completar o produto manualmente.');}
- modal='item-edit';modalData=item;render();}
+  }else {
+   item.sourceHint=lookup.status==='not_found'?'Código lido. Produto ainda sem cadastro nas bases consultadas.':
+    'Código lido. A consulta online não pôde ser concluída.';
+   item.sourceHint+=' Fotografe o rótulo ou informe o nome. Ao salvar, o Lumo poderá reconhecer este código nas próximas compras.';
+  }
+ }catch(err){console.warn('Consulta de catálogo externo indisponível',err);item.sourceHint='Consulta indisponível. Complete o cadastro para guardar este código.';}
+ if(modal==='barcode-working'&&modalData.barcode===val){modal='item-edit';modalData=item;render();}}
 
 function filterFiscalItems(section){
  const query=C.normalize(section.querySelector('[data-fiscal-filter]').value);
