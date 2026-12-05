@@ -1,5 +1,5 @@
-const CACHE = 'lumo-conferencia-nota-v8';
-const CORE = ['./', './index.html', './experience-auth.mjs', './experience-sync.mjs', './experience-sync-core.mjs', './oauth.mjs', './config.js', './manifest.webmanifest', './catalog/packshots.js?v=20261205-8'];
+const CACHE = 'lumo-conferencia-nota-v9';
+const CORE = ['./', './index.html', './experience-auth.mjs', './experience-sync.mjs', './experience-sync-core.mjs', './oauth.mjs', './config.js', './manifest.webmanifest', './catalog/packshots.js?v=20261205-9'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))));
 self.addEventListener('fetch', event => {
