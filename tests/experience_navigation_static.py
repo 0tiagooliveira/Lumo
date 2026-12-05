@@ -23,7 +23,7 @@ async def main():
   await page.locator('[data-action="onboard-skip"]').click()
   await page.locator('[data-action="onboard-next"]').click()
   await page.wait_for_timeout(150)
-  assert await page.locator('.bottom-nav button').count()==5, 'Navigation of original MVP not restored'
+  assert await page.locator('.bottom-nav button').count()==4, 'The unified navigation should have four destinations'
   assert await page.locator('.quick-form input[name="text"]').count()==1,'Quick-add missing after onboarding'
   await page.locator('.quick-form input[name="text"]').fill('2 leite')
   await page.locator('form[data-form="quick-add"] button[type="submit"]').click()
@@ -31,7 +31,7 @@ async def main():
   count=await page.evaluate('window.LumoLegacy.getState().items.length')
   assert count==1,f'Item was not created: {count}'
   assert 'leite' in (await page.locator('body').inner_text()).lower()
-  print('onboarding, 5 navigation tabs, quick add 2 leite: PASS')
+  print('onboarding, 4 navigation tabs, quick add 2 leite: PASS')
 
   # Product photo is resolved by the same GTIN in the embedded catalog; the
   # image is mocked at the network edge, not invented or downloaded by CI.
@@ -140,7 +140,10 @@ async def main():
   await page.locator('[data-action="nav"][data-to="history"]').last.click()
   await page.wait_for_timeout(80)
   assert await page.locator('body').get_attribute('data-screen')=='history'
-  await page.locator('[data-action="nav"][data-to="note"]').last.click()
+  await page.locator('[data-action="history-section"][data-id="prices"]').click()
+  await page.get_by_text('A variação aparece',exact=False).wait_for()
+  assert await page.locator('.bottom-nav [data-to="note"]').count()==0
+  await page.get_by_role('button',name='Importar nota',exact=True).click()
   await page.wait_for_timeout(80)
   assert await page.locator('body').get_attribute('data-screen')=='note'
   assert not errors,errors
