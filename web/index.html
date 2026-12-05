@@ -804,6 +804,32 @@ h1,h2,h3,h4,.display,.page-title,.hero h1,.onboard h1{font-weight:650!important;
 .fiscal-compare-row:first-of-type{margin-top:8px}
 .fiscal-compare-row p{font-size:13px;margin:3px 0}
 .fiscal-compare-row button{flex-shrink:0}
+.history-overview,.history-prices,.history-entries,.history-detail-summary{background:var(--surface,#fff);border:1px solid var(--border);border-radius:20px}
+.history-overview{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:18px;color:var(--muted);font-size:13px}
+.history-overview small,.history-overview strong{display:block}
+.history-overview strong{margin-top:4px;font-size:clamp(25px,6vw,34px);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.history-entry,.history-product summary,.history-prices>summary{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px;color:var(--ink);background:none;border:0;cursor:pointer}
+.history-entry+.history-entry,.history-product+.history-product{border-top:1px solid var(--border)}
+.history-entry>svg,.history-product summary>svg{flex-shrink:0}
+.history-entry-amount,.history-price-now{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+.history-entry-info{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.history-entry-info small,.history-price-now small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.history-type{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;background:var(--accent-light);color:var(--accent);border-radius:11px}
+.history-prices>summary{justify-content:space-between;padding:16px 14px}
+.history-prices summary::-webkit-details-marker{display:none}
+.history-prices[open]>summary>svg,.history-product[open]>summary>svg{transform:rotate(90deg)}
+.history-price-list{max-height:65vh;overflow:auto;border-top:1px solid var(--border)}
+.history-price-rows{list-style:none;padding:0 14px 10px;margin:0}
+.history-price-rows li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:12px;border-top:1px solid var(--border)}
+.history-price-now{text-align:right}
+.history-price-now .up{color:var(--danger,#a52b24)}
+.history-price-now .down{color:var(--green,#247447)}
+.history-empty-price{padding:0 14px 14px;color:var(--muted);font-size:13px}
+.history-detail-summary{padding:16px}
+.history-detail-summary h3{font-size:17px}
+.history-detail-summary p{margin:4px 0;color:var(--muted);font-size:13px}
+.history-detail-summary .history-detail-amount{font-size:28px;font-weight:800;color:var(--ink);margin-top:10px}
+[data-theme="dark"] .history-overview,[data-theme="dark"] .history-prices,[data-theme="dark"] .history-entries,[data-theme="dark"] .history-detail-summary{background:var(--card,#242424)}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -1464,7 +1490,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script src="./catalog/packshots.js?v=20261205-5"></script><script>
+</script><script src="./catalog/packshots.js?v=20261205-6"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -1952,9 +1978,80 @@ function renderItems(items,mode='list'){return items.map((i,index)=>{
  return `<div class="item-row ${i.status==='bought'?'bought':''} ${i.id===lastAnimatedItemId&&(Date.now()-lastAnimationTime<1500)?'fresh':''}" style="--i:${Math.min(index,8)}" data-item-id="${i.id}"><button class="check-circle ${i.status==='bought'?'checked':''}" data-action="toggle-item" data-id="${i.id}" aria-label="${i.status==='bought'?'Desmarcar':'Marcar como comprado'} ${esc(i.name)}">${i.status==='bought'?icon('check',18):''}</button><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><div class="item-name" title="${esc(product.name)}">${esc(product.name)}</div><div class="item-meta">${esc(product.category)} · ${qtyDisplay(i.qty)} ${esc(i.unit)} ${i.status==='missing'?'· Não tinha':i.status==='later'?'· Depois':''}</div></div><button type="button" class="item-total lumo-price-tap" data-action="price-quick" data-id="${i.id}" aria-label="Definir preço de ${esc(i.name)}">${money(C.lineTotal(i))}<span>${i.unitPriceCents?`${money(i.unitPriceCents)}/${esc(i.unit)}`:'sem preço'}</span></button><button class="mini-btn" data-action="edit-item" data-id="${i.id}" aria-label="Editar ${esc(i.name)}">${icon('edit')}</button></div>`;}).join('');}
 function purchaseScreen(){const l=activeList();if(!l)return `${header()}<div class="empty">${mascot('')}<h2>Vamos criar sua lista?</h2><button class="btn btn-primary" data-action="new-list">Criar lista</button></div>`;const items=itemsFor(l.id);const bought=items.filter(x=>x.status==='bought'),pending=items.filter(x=>x.status==='pending'),rest=items.filter(x=>x.status==='missing'||x.status==='later');const progress=items.length?Math.round(bought.length/items.length*100):0;return `${header()}<div class="row spread purchase-top"><div><div class="eyebrow">MODO MERCADO</div><h1 class="page-title">Bora comprar?</h1><p class="subhead">${esc(l.name)} · ${bought.length} de ${items.length} no carrinho</p></div>${mascot()}</div><button type="button" class="btn btn-soft btn-sm mt-14" data-action="photo-links-import">Aplicar fotos do catálogo</button>
  <button type="button" class="btn btn-outline btn-sm mt-14" data-action="fiscal-review-choose" data-list-id="${esc(l.id)}">Conferir com uma nota</button><input type="file" hidden id="file-photo-links" accept=".json,application/json"><div class="purchase-progress"><div class="purchase-progress-row"><span>SEU CARRINHO GANHANDO FORMA</span><strong>${progress}%</strong></div><div class="purchase-track" role="progressbar" aria-label="Progresso da compra" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div class="purchase-fill" style="--progress:${progress}%"></div></div></div><div class="summary-strip mt-24"><div class="metric"><strong>${money(C.listTotal(bought))}</strong><span>No carrinho</span></div><div class="metric"><strong>${money(C.listTotal(pending))}</strong><span>Pendente</span></div><div class="metric"><strong>${bought.length}/${items.length}</strong><span>Comprados</span></div></div><div class="row wrap mt-14"><button class="btn btn-primary btn-sm" data-action="scan-product">${icon('scan')} Ler produto</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="list" data-list-id="${l.id}">${icon('plus')} Adicionar itens</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="note">${icon('receipt')} Ler nota</button><button class="btn btn-soft btn-sm" data-action="catalog-browse">${icon('search',17)} Catálogo</button></div>${pending.length?`<h3 class="item-group-title">FALTAM ${pending.length} PRODUTOS</h3>${renderItems(pending,'purchase')}`:''}${bought.length?`<h3 class="item-group-title">NO CARRINHO</h3>${renderItems(bought,'purchase')}`:''}${rest.length?`<h3 class="item-group-title">NÃO ENCONTRADOS OU PARA DEPOIS</h3>${renderItems(rest,'purchase')}`:''}${!items.length?`<div class="empty">${mascot('')}<h2>Nada na lista ainda</h2><p>Você pode incluir itens, escanear o EAN ou colar uma lista pronta.</p><button class="btn btn-primary" data-action="nav" data-to="list" data-list-id="${l.id}">Adicionar produtos</button></div>`:''}<div class="floating-summary"><div><small>Total já colocado no carrinho</small><strong style="font-size:21px;display:block">${money(C.listTotal(bought))}</strong></div><button class="btn btn-primary btn-sm" data-action="finish-shopping" ${!bought.length?'disabled':''}>Concluir ${icon('forward',17)}</button></div>`;}
-function historyCard(p){return `<div class="history-card" data-action="purchase-detail" data-id="${p.id}" tabindex="0" role="button"><div class="row spread"><div class="row">${mascot('history-mascot')}<div><div class="eyebrow" style="color:#BDB5AB">COMPRA REGISTRADA</div><h3>${esc(p.store||'Compra')}</h3><p>${fmtDate(p.date)} • ${p.items.length} itens</p></div></div>${icon('chevron')}</div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${esc(p.payment||'Sem pagamento informado')}</span>${p.receiptId?`<span class="status-chip">Com nota</span>`:''}</div></div>`;}
-function historyScreen(){let arr=state.purchases.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.createdAt.localeCompare(a.createdAt));return `${header()}<div class="row spread"><div><h1 class="page-title">Histórico</h1><p class="subhead">Comprovantes e compras em um só lugar.</p></div><button class="icon-btn on" data-action="nav" data-to="note" aria-label="Importar nota fiscal">${icon('plus')}</button></div><div class="summary-strip mt-24"><div class="metric"><strong>${state.purchases.length}</strong><span>Compras</span></div><div class="metric"><strong>${state.purchases.reduce((v,p)=>v+p.items.length,0)}</strong><span>Itens</span></div><div class="metric"><strong>${money(state.purchases.reduce((v,p)=>v+(p.totalCents||0),0))}</strong><span>Total histórico</span></div></div><div class="section-head"><h2>Compras registradas</h2></div>${arr.length?arr.map(historyCard).join(''):`<div class="empty">${mascot('')}<h2>Histórico esperando você</h2><p>Finalize uma compra ou importe uma nota fiscal em XML para começar.</p><button class="btn btn-primary" data-action="nav" data-to="note">Importar nota</button></div>`}`;}
-function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p).map(i=>({...i,displayPhoto:fiscalDisplayPhoto(i,Boolean(p.receiptId))}));const missingPhotoCount=products.filter(i=>!i.displayPhoto.src||i.displayPhoto.kind==='family').length;const photoCount=products.filter(i=>i.displayPhoto.src).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><div class="eyebrow">COMPRA ARQUIVADA</div><h1 class="page-title">Compra guardada!</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-card"><div class="row spread"><div class="row">${mascot('')}<div><h3>${esc(p.store)}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens a confirmar (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${p.receiptId?`<p class="small muted mb-14">${photoCount} de ${products.length} itens com foto${missingPhotoCount?' · '+missingPhotoCount+' a confirmar':''}</p>`:''}${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,i.displayPhoto.kind==='family')}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${fiscalPhotoLabel(i.displayPhoto)}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
+function historyStore(name){
+ const label=String(name||'Compra');
+ return /^irmaos muffato(?: e cia ltda)?$/i.test(C.normalize(label))?'Super Muffato':label;
+}
+function historyCard(p){
+ return `<button type="button" class="history-entry" data-action="purchase-detail" data-id="${esc(p.id)}">
+  <span class="history-type">${icon(p.receiptId?'receipt':'cart',20)}</span>
+  <span class="history-entry-info"><strong>${esc(historyStore(p.store))}</strong><small>${esc(fmtDate(p.date))} · ${p.items.length} itens${p.receiptId?' · Com nota':''}</small></span>
+  <strong class="history-entry-amount">${money(p.totalCents)}</strong>${icon('chevron',16)}
+ </button>`;
+}
+function historicalPriceSeries(){
+ const entries=fiscalCatalogEntries(), series=new Map();
+ const linked=new Set(state.purchases.map(p=>p.receiptId).filter(Boolean));
+ const purchases=[
+  ...state.purchases,
+  ...state.receipts.filter(r=>!linked.has(r.id)&&r.items?.length).map(r=>({...r,receiptId:r.id}))
+ ].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||b.importedAt||'').localeCompare(String(a.createdAt||a.importedAt||'')));
+ const seenReceipts=new Set();
+ for(const p of purchases){
+  if(!/^\d{4}-\d{2}-\d{2}/.test(p.date||'')||seenReceipts.has(p.receiptId))continue;
+  if(p.receiptId)seenReceipts.add(p.receiptId);
+  const source=p.receiptId?archivedFiscalSource(p):p, market=catalogMarketForReceipt(source);
+  const visit=new Map();
+  for(const raw of source.items){
+   const item=p.receiptId?enrichFiscalItem(raw,market,entries):raw;
+   const gtin=productPhotoCode(item);
+   const unit=C.normalize(item.unit);
+   const size=String(item.originalName||item.name).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);
+   const sku=String(item.sku||'').trim();
+   const key=gtin?'ean:'+gtin:market&&sku?'sku:'+market+':'+sku+':'+(size?size.slice(1).join('').toLowerCase():''):'';
+   const rate=Number(item.unitPriceCents),qty=Number(item.qty);
+   if(!key||!unit||!Number.isFinite(rate)||rate<=0||!Number.isFinite(qty)||qty<=0)continue;
+   const id=key+'|'+unit;
+   const row=visit.get(id)||{item,cents:0,qty:0};
+   row.cents+=rate*qty;
+   row.qty+=qty;
+   visit.set(id,row);
+  }
+  for(const [key,row] of visit){
+   if(!series.has(key))series.set(key,{item:row.item,prices:[]});
+   series.get(key).prices.push({date:p.date,store:historyStore(p.store),cents:Math.round(row.cents/row.qty)});
+  }
+ }
+ return [...series.values()].filter(row=>row.prices.length>1);
+}
+function priceHistoryPanel(){
+ const products=historicalPriceSeries();
+ if(!products.length)return '<p class="history-empty-price">A variação aparece quando o mesmo produto tem preço em duas compras identificadas.</p>';
+ const percent=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1,style:'percent'});
+ return `<div class="history-price-list">${products.map(({item,prices})=>{
+  const [latest,previous]=prices;
+  const delta=latest.cents-previous.cents;
+  const direction=delta>0?'up':delta<0?'down':'flat';
+  const trend=delta===0?'Mesmo preço':(delta>0?'Subiu ':'Caiu ')+percent.format(Math.abs(delta)/previous.cents);
+  const photo=fiscalDisplayPhoto(item);
+  return `<details class="history-product"><summary>
+    <span class="item-icon">${listProductArtwork(item,photo.src,['family','category'].includes(photo.kind))}</span>
+    <span class="history-entry-info"><strong>${esc(item.name)}</strong><small>${prices.length} compras · anterior ${money(previous.cents)}${['family','category'].includes(photo.kind)?' · Foto de referência':''}</small></span>
+    <span class="history-price-now"><strong>${money(latest.cents)}/${esc(item.unit)}</strong><small class="history-trend ${direction}">${trend}</small></span>
+    ${icon('chevron',16)}
+   </summary><ul class="history-price-rows">${prices.map(price=>`<li><span>${esc(fmtDate(price.date))} · ${esc(price.store)}</span><strong>${money(price.cents)}/${esc(item.unit)}</strong></li>`).join('')}</ul></details>`;
+ }).join('')}</div>`;
+}
+function historyScreen(){
+ const purchases=state.purchases.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ const total=purchases.reduce((sum,p)=>sum+(p.totalCents||0),0);
+ return `${header()}<div class="row spread"><h1 class="page-title">Histórico</h1><button class="icon-btn on" data-action="nav" data-to="note" aria-label="Importar nota fiscal">${icon('plus')}</button></div>
+ <div class="history-overview mt-14"><span><small>Total registrado</small><strong>${money(total)}</strong></span><span>${purchases.length} ${purchases.length===1?'compra':'compras'}</span></div>
+ <details class="history-prices mt-14"><summary><strong>Preços dos produtos</strong>${icon('chevron',18)}</summary>${priceHistoryPanel()}</details>
+ <div class="section-head mt-24"><h2>Compras registradas</h2></div>
+ ${purchases.length?`<div class="history-entries">${purchases.map(historyCard).join('')}</div>`:'<div class="card"><p class="muted">Finalize uma compra ou importe uma nota para começar.</p><button class="btn btn-soft mt-14" data-action="nav" data-to="note">Importar nota</button></div>'}`;
+}
+function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p).map(i=>({...i,displayPhoto:fiscalDisplayPhoto(i,Boolean(p.receiptId))}));const missingPhotoCount=products.filter(i=>!i.displayPhoto.src||['family','category'].includes(i.displayPhoto.kind)).length;const photoCount=products.filter(i=>i.displayPhoto.src).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><h1 class="page-title">Detalhes da compra</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-detail-summary"><div class="row spread"><div><div><h3>${esc(historyStore(p.store))}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-detail-amount">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens a confirmar (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${p.receiptId?`<p class="small muted mb-14">${photoCount} de ${products.length} itens com foto${missingPhotoCount?' · '+missingPhotoCount+' a confirmar':''}</p>`:''}${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,['family','category'].includes(i.displayPhoto.kind))}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${fiscalPhotoLabel(i.displayPhoto)}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
 function noteScreen(){
  return `${header()}<h1 class="page-title">Notas fiscais</h1>
  <div class="fiscal-import-guide">
@@ -1962,7 +2059,7 @@ function noteScreen(){
  <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="scan-note">${icon('scan',18)} Ler QR</button><button class="btn btn-soft" data-action="upload-xml">${icon('upload',18)} Importar XML</button></div>
  <details class="fiscal-extra mt-14"><summary>Mais formas de adicionar</summary>
  <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="qr-gallery">Imagem do QR</button><button class="btn btn-soft" data-action="qr-camera-photo">Fotografar QR</button><button class="btn btn-soft" data-action="paste-url">Link ou chave</button><button class="btn btn-soft" data-action="fiscal-page-images">Capturas do DANFE</button><button class="btn btn-soft" data-action="fiscal-page-paste">Colar texto</button><button class="btn btn-soft" data-action="photo-note">Foto do cupom</button><button class="btn btn-soft" data-action="manual-receipt">Adicionar manualmente</button></div></details>
- <p data-fiscal-status class="small muted mt-14" role="status"></p></div><div class="section-head"><h2>Notas guardadas</h2></div>${state.receipts.length?state.receipts.slice().sort((a,b)=>b.importedAt.localeCompare(a.importedAt)).map(r=>`<button class="list-card" data-action="receipt-detail" data-id="${r.id}" style="width:100%;text-align:left"><div class="list-mark">📄</div><div class="flex1"><h3>${esc(r.store||'Nota aguardando dados')}</h3><p>${r.items?.length?((r.date?fmtDate(r.date)+' · ':'')+r.items.length+' produtos'):'Aguardando produtos'}</p></div><strong>${receiptTotalDisplay(r)}</strong></button>`).join(''):`<div class="card"><p class="muted small">Nenhuma nota importada ainda. Você pode começar pelo XML, que oferece a leitura mais completa.</p></div>`}<input type="file" id="file-xml" class="file-control" accept=".xml,application/xml,text/xml"><input type="file" id="file-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="file-image-upload" class="file-control" accept="image/*"><input type="file" id="file-qr-camera" class="file-control" accept="image/*" capture="environment">` ;}
+ <p data-fiscal-status class="small muted mt-14" role="status"></p></div><div class="section-head"><h2>Notas guardadas</h2></div>${state.receipts.length?state.receipts.slice().sort((a,b)=>b.importedAt.localeCompare(a.importedAt)).map(r=>`<button class="list-card" data-action="receipt-detail" data-id="${r.id}" style="width:100%;text-align:left"><div class="history-type">${icon('receipt',20)}</div><div class="flex1"><h3>${esc(r.store||'Nota aguardando dados')}</h3><p>${r.items?.length?((r.date?fmtDate(r.date)+' · ':'')+r.items.length+' produtos'):'Aguardando produtos'}</p></div><strong>${receiptTotalDisplay(r)}</strong></button>`).join(''):`<div class="card"><p class="muted small">Nenhuma nota importada ainda. Você pode começar pelo XML, que oferece a leitura mais completa.</p></div>`}<input type="file" id="file-xml" class="file-control" accept=".xml,application/xml,text/xml"><input type="file" id="file-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="file-image-upload" class="file-control" accept="image/*"><input type="file" id="file-qr-camera" class="file-control" accept="image/*" capture="environment">` ;}
 
 
 // Catálogo unificado: pesquisa assistida das lojas, vínculos por rede e EAN global.
@@ -2071,7 +2168,7 @@ function pumpPhotoLookups(){
      if(el)el.innerHTML=listProductArtwork(item);
     }
     if(image)for(const slot of document.querySelectorAll('[data-fiscal-photo-code]')){
-     if(slot.dataset.fiscalPhotoCode!==code||(slot.querySelector('img')&&slot.dataset.fiscalPhotoKind!=='family'))continue;
+     if(slot.dataset.fiscalPhotoCode!==code||(slot.querySelector('img')&&!['family','category'].includes(slot.dataset.fiscalPhotoKind)))continue;
      slot.innerHTML=listProductArtwork({barcode:code,name:slot.dataset.fiscalPhotoName});
      if(!slot.querySelector('img'))continue;
      slot.dataset.fiscalPhotoKind='exact';
@@ -2161,16 +2258,44 @@ const FISCAL_ADDITIONAL_PHOTOS = new Map([
  ["bombomlactafavoritos2506g", {"file": "referencia-1521368.webp", "source": "https://www.carrefour.com.br/bombons-lacta-favoritos-sortidos-caixa-2506g-mp933478843/p"}],
  ["crtratskala1kg", {"file": "7897042019328.webp"}],
 ]);
+const FISCAL_CATEGORY_PHOTOS=Object.freeze({
+ 'Hortifruti':'referencia-361.webp',
+ 'Padaria':'7898904874000.webp',
+ 'Ovos':'referencia-mantiqueira.webp',
+ 'Massas':'7896412800108.webp',
+ 'Frios e embutidos':'7896278178885.webp',
+ 'Carnes':'7893000005945.webp',
+ 'Biscoitos':'referencia-ninfa.webp',
+ 'Temperos e especiarias':'7897005100834.webp',
+ 'Conservas':'7898002571238.webp',
+ 'Molhos':'7891031409091.jpg',
+ 'Doces e chocolates':'7891000457467.jpg',
+ 'Laticínios':'referencia-70070.webp',
+ 'Bebidas':'referencia-cha-81.webp',
+ 'Higiene pessoal':'referencia-francis.webp',
+ 'Higiene e limpeza':'7896404600716.webp'
+});
+function fiscalCategoryPhoto(item){
+ const category=fiscalCategory(item.originalName||item.name);
+ const file=FISCAL_CATEGORY_PHOTOS[category]||FISCAL_CATEGORY_PHOTOS[item.category];
+ return file?imageFromCatalog({imageUrl:'./catalog/fotos/'+file}):'';
+}
 function fiscalDisplayPhoto(item,allowFamily=true){
+
  const src=listProductPhoto(item);
  if(src)return {src,kind:item.fiscalProductMatch?.reference?'catalog':'exact'};
  const label=C.normalize(item.originalName||item.name);
- const reference=allowFamily?FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label))||FISCAL_ADDITIONAL_PHOTOS.get(label.replace(/\s+vl\s+total\.?$/,'').replace(/[^a-z0-9]/g,'')):null;
+ const compactLabel=label.replace(/\s+vl\s+total\.?$/,'').replace(/[^a-z0-9]/g,'');
+ const pastaReference=compactLabel==='macorquidea500g'&&String(item.sku)==='9004430'?{file:'referencia-9004430.webp'}:null;
+ const reference=allowFamily?(pastaReference||FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label))||FISCAL_ADDITIONAL_PHOTOS.get(compactLabel)):null;
  const familySrc=reference?imageFromCatalog({imageUrl:'./catalog/fotos/'+reference.file}):'';
- return {src:familySrc,kind:familySrc?'family':'',detail:reference?.detail};
+ if(familySrc)return {src:familySrc,kind:'family',detail:reference?.detail};
+ const categorySrc=allowFamily?fiscalCategoryPhoto(item):'';
+ return {src:categorySrc,kind:categorySrc?'category':''};
 }
 function fiscalPhotoLabel({kind,detail}){
  if(kind==='family')return `<small data-fiscal-photo-label>Foto de referência · ${esc(detail||'variante a confirmar')}</small>`;
+ if(kind==='category')return '<small data-fiscal-photo-label>Imagem da categoria · produto a confirmar</small>';
  if(kind==='catalog')return '<small data-fiscal-photo-label>Foto de referência do catálogo</small>';
  return '';
 }
@@ -2308,7 +2433,7 @@ function fiscalItems(r,context){
  <button class="btn btn-soft btn-sm" type="button" data-action="fiscal-missing-photos" aria-pressed="false">Sem foto</button></div>
  ${[...groups].map(([category,rows])=>`<div class="fiscal-group mt-14" data-fiscal-group><h3>${esc(category)} <small>${rows.length}</small></h3>
  ${rows.map(({product:i,index})=>`<button type="button" class="receipt-line fiscal-product" data-fiscal-item="${esc(C.normalize([i.name,i.original,i.sku,i.barcode].filter(Boolean).join(' ')))}" data-no-photo="${!i.displayPhoto.src}" data-action="receipt-${context}-edit-item" data-index="${index}" data-id="${esc(r.id)}">
- <span class="item-icon" data-fiscal-photo-code="${esc(i.barcode)}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,i.displayPhoto.kind==='family')}</span>
+ <span class="item-icon" data-fiscal-photo-code="${esc(i.barcode)}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,['family','category'].includes(i.displayPhoto.kind))}</span>
  <span class="flex1"><strong>${esc(i.name)}</strong><small>${qtyDisplay(i.qty)} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.sku?' · '+esc(i.sku):''}</small>${i.original&&i.original!==i.name?'<small>Na nota: '+esc(i.original)+'</small>':''}${fiscalPhotoLabel(i.displayPhoto)}</span><b>${money(i.totalCents??C.lineTotal(i))}</b></button>`).join('')}</div>`).join('')}</section>`;
 }
 let fiscalReconciler,receiptBarcodeTarget;
@@ -2582,7 +2707,7 @@ function fiscalCategory(name){
  const groups=[
   ['Doces e chocolates',/\b(bombom|bombons|chocolate)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
-  ['Massas',/\b(macarrao|espaguete|talharim)\b/],
+  ['Massas',/\b(macarrao|espaguete|talharim|mac orquidea)\b/],
   ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|creme dental|creme skala|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
   ['Higiene e limpeza',/\b(detergente|desinfetante|papel toalha|amaciante|agua sanitaria|sabao|multiuso)\b/],
   ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate|kit heinz)\b/],
@@ -2591,9 +2716,10 @@ function fiscalCategory(name){
   ['Bebidas',/\b(refresco|cha)\b/],
   ['Óleos e azeites',/\b(oleo|azeite)\b/],
   ['Biscoitos',/\b(biscoito|bolacha|wafer)\b/],
-  ['Frios e embutidos',/\b(presunto|mortadela|salame|peito de peru)\b/],
+  ['Frios e embutidos',/\b(presunto|mortadela|salame|salsicha|peito de peru)\b/],
   ['Congelados',/\b(congelad[oa]s?|lasanha|sorvete|hamburguer|batata uai)\b/],
   ['Carnes',/\b(sassami|file|patinho|ac[ée]m|costela)\b/],
+  ['Laticínios',/\b(requeijao|req lider|queijo|leite fermentado)\b/],
   ['Padaria',/\b(tortilha|tortilla|wrap)\b/],
   ['Hortifruti',/\b(uva|cenoura|alho|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
  ];
@@ -3068,7 +3194,7 @@ case'purchase-copy-missing-photos':{
  if(!purchase)return;
  const missing=archivedFiscalProducts(purchase).filter(item=>{
   const photo=fiscalDisplayPhoto(item);
-  return !photo.src||photo.kind==='family';
+  return !photo.src||['family','category'].includes(photo.kind);
  });
  if(!missing.length){toast('Nenhuma foto ou variante pendente.');break;}
  const codes=missing.map(item=>{
