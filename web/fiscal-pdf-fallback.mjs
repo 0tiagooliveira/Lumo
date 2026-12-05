@@ -54,7 +54,7 @@ export function parseFiscalPdfFallback(input){
   const text=following.join(' '),q=text.match(qtyRe),u=text.match(unitRe),p=text.match(priceRe),t=text.match(totalRe);
   if(!q||!p||!t)continue;
   const found=item(header[1],q[1],u?.[1]||'UN',p[1],t[1],i+1);
-  if(found){items.push(found);used.add(i);}
+  if(found){items.push({...found,sku:header[2].trim()});used.add(i);}
  }
  items.sort((a,b)=>a.line-b.line);
  if(!items.length)issues.push('PDF com texto, mas nenhum produto reconhecido. Não foram criados itens fictícios.');
