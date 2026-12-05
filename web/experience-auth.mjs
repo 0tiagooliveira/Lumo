@@ -91,26 +91,32 @@ document.addEventListener('click',event=>{
 $('lumo-cloud-close').addEventListener('click',()=>panel.close());
 window.addEventListener('lumo:share',openCloudPanel);
 
+function finishRestoring(){document.documentElement.classList.remove('lumo-restoring');}
+window.addEventListener('lumo:load-failed',()=>{
+ finishRestoring();
+ setGateMessage('Não foi possível abrir seus dados. Recarregue para tentar novamente.');
+ googleButton.hidden=false;
+},{once:true});
 async function init(){
  const invitation=preserveInviteFromUrl({url:location.href,storage:sessionStorage});
  if(invitation.found)history.replaceState(null,'',invitation.cleanedUrl);
  try{
   const callback=await authenticateCallback();
   const current=callback||read();
-  if(!current){setGateMessage('Entre com Google para abrir seu espaço privado.');googleButton.hidden=false;return;}
+  if(!current){finishRestoring();setGateMessage('Entre com Google para abrir seu espaço privado.');googleButton.hidden=false;return;}
   session=await validate(current);
-  if(!session){store(null);setGateMessage('Entre com Google para abrir suas listas.');googleButton.hidden=false;return;}
+  if(!session){finishRestoring();store(null);setGateMessage('Entre com Google para abrir suas listas.');googleButton.hidden=false;return;}
   window.__lumoUserId=session.user.id;
   window.__lumoSession={get:()=>session,request,rpc,refresh:async()=>{session=await refresh(session);return session}};
   status.textContent=navigator.onLine?'Listas locais • conectar nuvem':'Offline • somente neste aparelho';
   window.addEventListener('lumo:legacy-loaded',()=>{
-   document.body.classList.add('lumo-authenticated');gate.hidden=true;
+   document.body.classList.add('lumo-authenticated');gate.hidden=true;finishRestoring();
    cloud=attachCloudSync({legacy:window.LumoLegacy,account:session.user.id,session:window.__lumoSession,status,panel});
    void cloud.start();
   },{once:true});
   window.dispatchEvent(new Event('lumo:auth-ready'));
  }catch(err){
-  store(null);setGateMessage((err?.message||'Não foi possível validar o login.')+' Tente novamente.');googleButton.hidden=false;
+  finishRestoring();store(null);setGateMessage((err?.message||'Não foi possível validar o login.')+' Tente novamente.');googleButton.hidden=false;
  }
 }
 await init();

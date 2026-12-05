@@ -865,6 +865,33 @@ h1,h2,h3,h4,.display,.page-title,.hero h1,.onboard h1{font-weight:650!important;
 .history-transactions .history-price-rows{padding:5px 4px 0}
 .history-product[open]>summary>svg,.history-transactions[open]>summary>svg{transform:rotate(90deg)}
 .history-product .history-transactions:not([open])>summary>svg{transform:none}
+
+#lumo-page-loading{display:none}
+html.lumo-restoring #lumo-page-loading{display:block}
+html.lumo-restoring #lumo-identity-gate,html.lumo-restoring #app{display:none!important}
+.lumo-loading-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lumo-loading-frame{max-width:660px;margin:0 auto;padding:20px 16px 100px}
+.lumo-loading-frame header{display:flex;gap:12px;align-items:center;margin-bottom:24px}
+.lumo-loading-frame header i:last-child{margin-left:auto}
+.lumo-loading-frame header i,.lumo-loading-nav i{width:38px;height:38px;border-radius:13px}
+.lumo-loading-frame header b{width:56px;height:13px}
+.lumo-loading-title{height:26px;width:44%;margin-bottom:17px}
+.lumo-loading-feature{border:1px solid var(--border);border-radius:18px;padding:17px;margin-bottom:14px}
+.lumo-loading-feature b,.lumo-loading-feature em{display:block;height:12px;width:54%}
+.lumo-loading-feature em{margin-top:12px;width:80%;height:22px}
+html[data-loading-view="history"] .lumo-loading-feature em,html[data-loading-view="lists"] .lumo-loading-feature{display:none}
+html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100%}
+.lumo-loading-nav{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),620px);display:flex;justify-content:space-around;padding:12px;border:1px solid var(--border);border-radius:24px;background:var(--surface)}
+.lumo-skeleton-row{display:flex;align-items:center;gap:12px;min-height:66px;padding:11px 0;border-bottom:1px solid var(--border)}
+.lumo-skeleton-row:last-child{border-bottom:0}
+.lumo-skeleton-row>i{display:block;width:38px;height:38px;flex:none;border-radius:10px}
+.lumo-skeleton-row>span{display:grid;gap:8px;flex:1}
+.lumo-skeleton-row b,.lumo-skeleton-row em,.lumo-skeleton-row strong{height:10px;display:block;width:72%}
+.lumo-skeleton-row em{width:48%;height:8px}
+.lumo-skeleton-row strong{width:36px}
+.lumo-loading-frame header :is(i,b),.lumo-loading-title,.lumo-loading-feature :is(b,em),.lumo-loading-nav i,.lumo-skeleton-row :is(i,b,em,strong){background:var(--soft);border-radius:8px;animation:lumo-skeleton-breathe 1.4s ease-in-out infinite alternate}
+@keyframes lumo-skeleton-breathe{from{opacity:.58}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.lumo-loading-frame *, .lumo-loading-nav *, .lumo-skeleton-row *{animation:none!important}}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -1008,7 +1035,34 @@ body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
 body[data-theme=dark] .lumo-cloud-panel{background:var(--surface);color:var(--ink);border-color:var(--border)}
 body[data-theme=dark] .lumo-cloud-panel p{color:var(--ink2)}
 body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud-secondary,.lumo-panel-top button){background:var(--soft);color:var(--ink);border-color:var(--border)}
-</style></head><body><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
+</style><script>
+(() => {
+ try {
+  const hasSession=Boolean(localStorage.getItem('lumo_beta_auth_v1'));
+  if(!hasSession&&!new URLSearchParams(location.search).has('code'))return;
+  const root=document.documentElement;
+  root.classList.add('lumo-restoring');
+  window.addEventListener('error',event=>{
+   if(event.target?.tagName==='SCRIPT'&&event.target.getAttribute('src')==='./experience-auth.mjs'){
+    root.classList.remove('lumo-restoring');
+    const status=document.getElementById('lumo-gate-message');
+    if(status)status.textContent='Não foi possível carregar o Lumo. Recarregue para tentar novamente.';
+   }
+  },true);
+  const screen=sessionStorage.getItem('lumo-loading-view');
+  if(['home','lists','list','purchase','history','note','settings'].includes(screen))root.dataset.loadingView=screen;
+ } catch {}
+})();
+</script></head><body><div id="lumo-page-loading" role="status">
+ <span class="lumo-loading-announcement">Carregando sua página</span>
+ <div class="lumo-loading-frame" aria-hidden="true">
+  <header><i></i><b></b><i></i></header>
+  <div class="lumo-loading-title"></div>
+  <div class="lumo-loading-feature"><b></b><em></em></div>
+  <div class="lumo-loading-rows"><div class="lumo-skeleton-row"><i></i><span><b></b><em></em></span><strong></strong></div><div class="lumo-skeleton-row"><i></i><span><b></b><em></em></span><strong></strong></div><div class="lumo-skeleton-row"><i></i><span><b></b><em></em></span><strong></strong></div><div class="lumo-skeleton-row"><i></i><span><b></b><em></em></span><strong></strong></div></div>
+ </div>
+ <div class="lumo-loading-nav" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</div><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
 <div class="lumo-gate-shell">
   <section class="lumo-gate-story" aria-labelledby="lumo-gate-title">
     <header class="lumo-gate-header">
@@ -1968,7 +2022,7 @@ function closeModal(){
 function showModal(name,data={}){modal=name;modalData=data;render();if(name==='price-quick'){const input=$('#field-price');input?.focus();input?.select();}else requestAnimationFrame(()=>$('#modal-first')?.focus());}
 function nav(){const items=[['home','Home','home'],['lists','Listas','lists'],['purchase','Compra','cart'],['history','Histórico','clock']];return `<nav class="bottom-nav" aria-label="Navegação principal">${items.map(([screen,label,ic])=>`<button class="nav-link ${(['receipt-detail','purchase-detail','note'].includes(view)?'history':view==='list'?'lists':view)===screen?'active':''}" data-action="nav" data-to="${screen}" aria-current="${(['receipt-detail','purchase-detail','note'].includes(view)?'history':view==='list'?'lists':view)===screen?'page':'false'}">${icon(ic)}<span>${label}</span></button>`).join('')}</nav>`;}
 function header({back=null,subtitle='' }={}){return `<header class="topbar"><div class="row">${back?`<button class="icon-btn" data-action="nav" data-to="${back}" aria-label="Voltar">${icon('back')}</button>`:''}<div class="brand">${mascot('brand-mascot')}<span>${esc(B.name)}</span></div></div><div class="row">${subtitle?`<span class="tiny muted">${esc(subtitle)}</span>`:''}<button class="icon-btn" data-action="nav" data-to="settings" aria-label="Configurações">${icon('settings')}</button></div></header>`;}
-function render(){applyBrandTheme();document.body.dataset.theme=(state.onboarded?state.theme:onboardDraft.theme)==='dark'?'dark':'light';document.body.dataset.screen=view;if(!state.onboarded){$('#app').innerHTML=onboarding();return;}let body;switch(view){case'home':body=home();break;case'lists':body=listsScreen();break;case'list':body=listScreen();break;case'purchase':body=purchaseScreen();break;case'history':body=historyScreen();break;case'purchase-detail':body=purchaseDetail();break;case'note':body=noteScreen();break;case'receipt-detail':body=receiptDetail();break;case'settings':body=settingsScreen();break;default:body=home();}const motion=lastRenderedView!==view?' view-enter':'';lastRenderedView=view;$('#app').innerHTML=`<div class="app-shell"><main class="main"><div class="max-content${motion}">${body}</div></main>${nav()}</div>${modal?modalHTML():''}`;}
+function render(){try{sessionStorage.setItem('lumo-loading-view',view);}catch{}applyBrandTheme();document.body.dataset.theme=(state.onboarded?state.theme:onboardDraft.theme)==='dark'?'dark':'light';document.body.dataset.screen=view;if(!state.onboarded){$('#app').innerHTML=onboarding();return;}let body;switch(view){case'home':body=home();break;case'lists':body=listsScreen();break;case'list':body=listScreen();break;case'purchase':body=purchaseScreen();break;case'history':body=historyScreen();break;case'purchase-detail':body=purchaseDetail();break;case'note':body=noteScreen();break;case'receipt-detail':body=receiptDetail();break;case'settings':body=settingsScreen();break;default:body=home();}const motion=lastRenderedView!==view?' view-enter':'';lastRenderedView=view;$('#app').innerHTML=`<div class="app-shell"><main class="main"><div class="max-content${motion}">${body}</div></main>${nav()}</div>${modal?modalHTML():''}`;}
 function onboarding(){const names=['Tema','Objetivo','Preferências','Primeira lista','Tudo pronto'];const steps=`<div class="progress-steps" aria-label="Etapa ${onboardStep+1} de 5">${names.map((_,i)=>`<i class="${i===onboardStep?'active':i<onboardStep?'done':''}"></i>`).join('')}</div>`;let content='';if(onboardStep===0){content=`${mascot('step-illust')}<h1>Um app com a sua cara.</h1><p>Escolha o mascote, a cor e o tema. Tudo pode mudar depois.</p><h3 class="picker-heading">Escolha seu mascote</h3>${mascotPicker(onboardDraft.mascot)}<h3 class="picker-heading">Sua cor favorita</h3>${palettePicker(onboardDraft.accentColor,'onboard')}<h3 class="picker-heading">Aparência</h3><div class="theme-options"><button data-action="onboard-theme" data-value="light" class="${onboardDraft.theme==='light'?'selected':''}"><div class="theme-preview light"><i></i><i></i><i></i><i></i></div><span>☀️ Claro</span></button><button data-action="onboard-theme" data-value="dark" class="${onboardDraft.theme==='dark'?'selected':''}"><div class="theme-preview dark"><i></i><i></i><i></i><i></i></div><span>🌙 Escuro</span></button></div>`;}
 else if(onboardStep===1){content=`<span class="eyebrow">Queremos facilitar sua rotina</span><h1>O que você quer resolver?</h1><p>Usaremos sua escolha para organizar a tela inicial.</p>${['Gastar menos','Não esquecer nada','Comprar com praticidade','Acompanhar meus gastos'].map(s=>`<button class="option-card ${onboardDraft.goal===s?'selected':''}" data-action="onboard-goal" data-value="${esc(s)}">${esc(s)}</button>`).join('')}`;}
 else if(onboardStep===2){content=`${mascot('step-illust')}<h1>Uma compra com menos trabalho.</h1><p>Você pode usar a câmera para códigos de barras e QR da nota. Pediremos acesso somente quando precisar. Seus dados ficam salvos neste navegador.</p><div class="card"><div class="row">${icon('camera',28)}<div><strong>Leitor de códigos</strong><p class="small muted">Pode exigir HTTPS e permissão de câmera.</p></div></div></div><div class="card"><div class="row">${icon('receipt',28)}<div><strong>Nota fiscal</strong><p class="small muted">Importação de XML, link e foto com revisão.</p></div></div></div>`;}
@@ -2832,11 +2886,11 @@ case'muffato-manual':{
  const m=C.findMuffatoMatch(item,state.muffatoMappings);
  return formModal('Vincular produto do Muffato',`<p class="small muted mb-20">Conferir e guardar uma correspondência para futuras notas. O nome fiscal original será preservado.</p><div class="muffato-mini-original"><strong>${esc(item.originalName||item.name)}</strong><small>Código Muffato: ${esc(item.sku||'não informado')}</small></div>${field('Nome comercial confirmado','productName',m?.entry.name||item.name,'text','required maxlength="160"')}${field('Marca','brand',m?.entry.brand||'','text','maxlength="90"')}${field('Peso / apresentação','pack',m?.entry.pack||'','text','placeholder="Ex.: 500 g" maxlength="60"')}${field('EAN/GTIN (opcional)','barcode',item.barcode||m?.entry.barcode||'','text','inputmode="numeric" placeholder="789..."')}${field('Link da página do Super Muffato (opcional)','url',m?.entry.url||'','url','placeholder="https://www.supermuffato.com.br/..."')}`,'Salvar identificação','Voltar','muffato-manual');}
 case'purchase-missing-photos':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Itens a confirmar"><div class="row spread"><h2 class="modal-title">Itens a confirmar</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><textarea class="input" rows="8" readonly aria-label="Itens e códigos">${esc((d.codes||[]).join('\n'))}</textarea></section></div>`;
-case'receipt-loading':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Processar nota"><div class="row spread"><h2 class="modal-title">Identificando produtos</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cancelar">×</button></div><p role="status">Organizando nomes, categorias e fotos da nota…</p></section></div>`;
+case'receipt-loading':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Processar nota"><div class="row spread"><h2 class="modal-title">Identificando produtos</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cancelar">×</button></div>${loadingRows('Organizando nomes, categorias e fotos da nota',4)}</section></div>`;
 case'receipt-review':return receiptReviewModal();
 case'scanner':return `<div class="modal-backdrop" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-label="Leitor de câmera"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">${scanContext==='note'?'Ler QR da nota':'Ler código de barras'}</h2><button class="modal-close" data-action="close-modal">×</button></div><div class="scan-frame ${scanContext==='product'?'scan-frame-barcode':''}"><video id="scanner-video" autoplay muted playsinline></video><div id="scanner-fallback" style="width:100%"></div><div class="scan-corners"></div></div><div id="scanner-file-fallback" style="display:none"></div><p id="scanner-status" class="small muted mt-14" role="status">Preparando câmera econômica...</p><div class="scanner-toolbar"><button type="button" class="btn btn-soft btn-sm" data-action="switch-camera">${icon('refresh',16)} Trocar câmera</button><button type="button" class="btn btn-soft btn-sm" data-action="torch-toggle" id="torch-button" hidden>Iluminar</button><button type="button" class="btn btn-soft btn-sm" data-action="retry-scan">Tentar novamente</button><button type="button" class="btn btn-soft btn-sm" data-action="scanner-alt-engine" id="scanner-alt-button">Outro leitor</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-image">${icon('image',16)} Galeria</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-capture">${icon('camera',16)} Foto</button></div><div class="scan-camera-switch" id="scan-camera-switch" hidden><label for="scan-camera-choice">Lente</label><select id="scan-camera-choice" aria-label="Selecionar câmera"></select></div><div class="scan-zoom-control" id="scan-zoom-control" hidden><label for="scan-zoom">Zoom</label><input type="range" id="scan-zoom" min="1" max="2" step="0.1" value="1" aria-label="Zoom da câmera"></div>${scanContext==='product'?`<button type="button" class="btn btn-outline btn-full mt-14" data-action="label-photo">${icon('camera',17)} Ler nome da embalagem (foto)</button>`:''}<div class="small scan-hint">${scanContext==='note'?'Melhore a leitura: aproxime, evite reflexos e não corte os cantos. Se estiver no mesmo celular, use uma captura de tela. Os itens da nota dependem do XML ou da consulta fiscal permitida.':'Leia EAN-8, EAN-13, UPC ou Code128. Se o produto não estiver cadastrado, você poderá registrá-lo.'}</div><div class="separator"></div><form data-form="scanner-manual">${field(scanContext==='note'?'Link do QR ou chave de 44 dígitos':'EAN / GTIN','code','','text',scanContext==='note'?'placeholder="https://... ou 44 números" required':'inputmode="numeric" placeholder="789..." required')}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="paste-clipboard-qr">${icon('copy')} Colar</button><button type="submit" class="btn btn-primary">Continuar</button></div></form><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="scanner-file" class="file-control" accept="image/*"><input type="file" id="scanner-capture" class="file-control" accept="image/*" capture="environment"></section></div>`;
 case'label-candidates':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nome do produto"><div class="modal-handle"></div><h2 class="modal-title">Nome identificado na foto</h2><p class="small muted mb-20">O reconhecimento da embalagem pode errar. Toque em uma sugestão para conferir no cadastro.</p><div class="label-candidate-list">${labelCandidates.map((name,j)=>`<button type="button" class="label-candidate" data-action="label-name-select" data-index="${j}">${esc(name)} ${icon('chevron',17)}</button>`).join('')}</div><button class="btn btn-soft btn-full mt-14" data-action="return-label">Digitar nome manualmente</button></section></div>`;
-case'barcode-working':return `<div class="modal-backdrop"><section class="modal"><div class="modal-handle"></div><div class="empty"><div class="loader"></div><h2>Código reconhecido!</h2><p><strong>${esc(modalData.barcode||'')}</strong></p><p>Buscando o nome do produto. Se não encontrarmos, o cadastro manual será aberto automaticamente.</p></div><button class="btn btn-soft btn-full" data-action="close-modal">Cancelar</button></section></div>`;
+case'barcode-working':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Buscar produto"><div class="modal-handle"></div><h2 class="modal-title">Buscar produto</h2><p class="small muted">${esc(modalData.barcode||'')}</p>${loadingRows('Identificando o produto',1)}<button class="btn btn-soft btn-full mt-14" data-action="close-modal">Cancelar</button></section></div>`;
 case'photo-links-review':{
  const rows=d.matches.map(({item,photo})=>`<li class="row mt-14">${catalogPhoto(photo)}<span>${esc(item.name)}<br><small>${esc(photo.name)}</small></span></li>`).join('');
  return formModal('Aplicar fotos do catálogo',`<p>Confira os produtos antes de vincular os códigos de barras à lista ${esc(d.listName)}.</p><ul>${rows}</ul>`,'Aplicar '+d.matches.length+' foto(s)','Cancelar','photo-links-confirm');
@@ -2869,8 +2923,14 @@ function fiscalImportActions(r){
  <details class="fiscal-extra mt-14"><summary>Outras formas de importar</summary><div class="fiscal-option-grid mt-14"><button type="button" class="btn btn-soft" data-action="fiscal-page-images">Capturas da tela</button><button type="button" class="btn btn-soft" data-action="fiscal-page-paste">Colar texto</button><button type="button" class="btn btn-soft" data-action="fiscal-page-file">HTML ou TXT</button></div></details>
  <p data-fiscal-status class="small muted mt-14" role="status"></p></section>`;
 }
-function setFiscalStatus(value){
- document.querySelectorAll('[data-fiscal-status]').forEach(el=>{el.textContent=value;});
+function loadingRows(label,count=3){
+ return `<div role="status"><span class="lumo-loading-announcement">${esc(label)}</span><div aria-hidden="true">${'<div class="lumo-skeleton-row"><i></i><span><b></b><em></em></span><strong></strong></div>'.repeat(count)}</div></div>`;
+}
+function setFiscalStatus(value,busy=false){
+ document.querySelectorAll('[data-fiscal-status]').forEach(el=>{
+  if(busy)el.innerHTML=loadingRows(value,3);
+  else el.textContent=value;
+ });
 }
 function productPhotoCode(item){
  const confirmed=item?.catalogMatch?.approvedAt&&!item.catalogMatch.difference?item.catalogMatch.barcode:'';
@@ -3124,7 +3184,7 @@ async function loadFiscalQrProducts(receipt){
  const startingModal=modal,startingView=view;
  const ctrl=new AbortController();
  const timer=setTimeout(()=>ctrl.abort(),4800);
- setFiscalStatus('Buscando os produtos no portal da nota…');
+ setFiscalStatus('Buscando os produtos no portal da nota…',true);
  try{
   const response=await fetch(url,{mode:'cors',signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('Consulta indisponível');
@@ -3232,11 +3292,11 @@ function selectFiscalPageFile(kind='text'){
  input.addEventListener('cancel',()=>input.remove(),{once:true});
  input.addEventListener('change',async()=>{
    try{const files=Array.from(input.files||[]);if(!files.length)return;
-     if(kind==='pdf'){if(files[0].size>20_000_000)throw Error('PDF maior que 20 MB.');setFiscalStatus('Lendo o PDF neste aparelho…');await importFiscalPdf(files[0]);}
-     else if(kind==='images')await importFiscalScreenshots(files);
-     else{if(files[0].size>3_000_000)throw Error('Arquivo maior que 3 MB.');await applyFiscalImport(await files[0].text());}
+     if(kind==='pdf'){if(files[0].size>20_000_000)throw Error('PDF maior que 20 MB.');setFiscalStatus('Lendo o PDF neste aparelho…',true);await importFiscalPdf(files[0]);}
+     else if(kind==='images'){setFiscalStatus('Lendo as capturas da nota',true);await importFiscalScreenshots(files);}
+     else{if(files[0].size>3_000_000)throw Error('Arquivo maior que 3 MB.');setFiscalStatus('Lendo o arquivo da nota',true);await applyFiscalImport(await files[0].text());}
    }catch(e){const message=e.message||'Não foi possível importar a nota.';setFiscalStatus(message);toast(message);}
-   finally{input.remove();}
+   finally{input.remove();document.querySelectorAll('[data-fiscal-status]:has(.lumo-skeleton-row)').forEach(el=>{el.textContent='';});}
  },{once:true});input.click();
 }
 function receiptReviewModal(){const r=draftReceipt;if(!r)return '';const count=r.items?.length||0;const source=r.source||'Registro manual';return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nota"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">Revisar nota fiscal</h2><button class="modal-close" data-action="close-modal">×</button></div>${!count?fiscalImportActions(r):receiptAuditPanel(r)}<form data-form="receipt-review">${field('Estabelecimento','store',r.store||'','text','placeholder="Nome da loja"')}${field('Data','date',r.date||'','date')}${field('Valor total (R$) — se conhecido','total',receiptKnownTotal(r)?String((r.totalCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ainda não informado"')}${selectField('Pagamento','payment',['Não informado','Pagamento dividido','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],r.payment||'Não informado')}${fiscalItems(r,'draft')}${count?marketSourcePanel(r,'draft'):''}${fiscalDetails(r)}<button type="button" class="btn btn-soft btn-full mb-20" data-action="receipt-draft-add-item">${icon('plus')} Adicionar item à nota manualmente</button>${r.photo?`<button type="button" class="btn btn-soft btn-full mb-20" data-action="ocr-photo">${icon('spark')} Tentar reconhecer texto da foto (internet)</button>`:''}${r.ocrCandidates?.length?`<div class="ocr-suggestions"><div class="eyebrow">POSSÍVEIS ITENS DA FOTO · NÃO CONFIRMADOS</div><p class="small mt-6">A leitura por foto pode errar. Confira antes de incluir.</p>${r.ocrCandidates.slice(0,30).map(c=>`<div class="ocr-suggestion"><span>${esc(c.name)} · ${c.qty} ${esc(c.unit)}</span><strong>${money(c.totalCents)}</strong></div>`).join('')}<button type="button" class="btn btn-primary btn-full mt-14" data-action="ocr-accept-candidates">${icon('check')} Incluir sugestões para revisar</button></div>`:''}${r.ocrText?`<details class="mb-20"><summary>Texto reconhecido para conferir</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:150px;overflow:auto">${esc(r.ocrText.slice(0,5000))}</pre></details>`:''}${r.qrUrl?`<p class="inline-note">Link fiscal: ${esc(r.qrUrl.slice(0,120))}${r.qrUrl.length>120?'...':''}</p>`:''}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">Voltar</button><button type="submit" class="btn btn-primary">${count?'Salvar nota':'Guardar referência'}</button></div></form></section></div>`;}
@@ -3332,7 +3392,7 @@ case'catalog-open-search':{
  openSearchResults=[];
  if(q.length<3){box.textContent='Digite pelo menos 3 letras ou números.';break;}
  const muffato=action==='catalog-muffato-search';
- box.textContent=muffato?'Buscando no catálogo do Muffato...':'Consultando a base aberta...';el.disabled=true;
+ box.innerHTML=loadingRows(muffato?'Buscando no catálogo do Muffato':'Consultando a base aberta');el.disabled=true;
  try {
   const provider=muffato?await searchMuffatoCatalog(q):await searchLumoHostedCatalog(q,$('#catalog-browse-market')?.value||'');
   const results=muffato||provider?.length?provider:await openFoodFactsSearch(q);
@@ -4196,7 +4256,7 @@ document.addEventListener('visibilitychange',()=>{
 document.addEventListener('cancel',event=>{if(['scanner-file','scanner-capture','file-image-upload','file-qr-camera'].includes(event.target?.id)&&scannerMediaPickerPending){scannerMediaPickerPending=false;const s=$('#scanner-status');if(s&&modal==='scanner')s.textContent='Seleção cancelada. Toque em Tentar novamente para voltar à câmera.';}},true);
 window.addEventListener('pagehide',()=>stopScan());
 window.addEventListener('beforeunload',()=>stopScan());
-window.addEventListener('lumo:auth-ready',()=>{void load();},{once:true});
+window.addEventListener('lumo:auth-ready',()=>{void load().catch(()=>window.dispatchEvent(new Event('lumo:load-failed')));},{once:true});
 })();
 
 </script>
