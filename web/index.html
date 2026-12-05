@@ -1464,7 +1464,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script src="./catalog/packshots.js?v=20261205-4"></script><script>
+</script><script src="./catalog/packshots.js?v=20261205-5"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -2146,11 +2146,26 @@ const FISCAL_FAMILY_PHOTOS=Object.freeze([
  {label:/^pao panutri(?:r)? 500 ?g$/,file:'referencia-panutrir-500.webp',source:'https://mercado.carrefour.com.br/pao-de-forma-integral-12-graos-panutrir-pacote-de-500g-5539943/p'},
  {label:/^bombom(?:s)? garoto(?: un)?$/,file:'referencia-garoto.webp',source:'https://www.supermuffato.com.br/bombom-garoto-sortido-caixa-220g-320181/p'}
 ]);
+const FISCAL_ADDITIONAL_PHOTOS = new Map([
+ ["forminfninho12kg", {"file": "referencia-254037.webp", "source": "https://www.farmaconde.com.br/ninho-1--fases-lata-1-2kg/p"}],
+ ["amacsoft15l", {"file": "referencia-321365.webp", "source": "https://www.destromacro.com.br/produto/amaciante-concentrado-baby-soft-carinho-e-cuidado-1-5l-88223"}],
+ ["pipocayoki95g", {"file": "referencia-312698.webp", "source": "https://www.realdist.com.br/milho-de-pipoca-para-microondas-yoki-sabor-presunto-defumado-95gr-embalagem-18x95-gr-preco-unitario-r462"}],
+ ["desodabove50ml", {"file": "referencia-311837.webp", "source": "https://www.drogaraia.com.br/desodorante-rollon-above-50ml-cream-original-1206044.html"}],
+ ["agualuxcar1l", {"file": "referencia-304075.webp", "source": "https://www.giga.com.vc/agua-desmineralizada-luxcar-1l/p"}],
+ ["mostardakinino190g", {"file": "referencia-302680.webp", "source": "https://centralmaxsupermercados.com.br/presidenteepitacio/produto/mostarda-kinino-190g/"}],
+ ["queijofrimesacheddarfat150g", {"file": "referencia-2194355.webp", "source": "https://frimesa.com.br/produto/queijo-cheddar-fatiado-150g/"}],
+ ["alfacecrespaun", {"file": "referencia-361.webp", "source": "https://www.princesasupermercados.com.br/copacabana/produto/m/alface-crespa-17701"}],
+ ["salsichasearakg", {"file": "referencia-273968.webp", "source": "https://www.supermuffato.com.br/salsicha-muffato-foods-seara-resfriada-kg-273968/p"}],
+ ["vinhocampolargottosve750ml", {"file": "7896931611346.webp", "source": "https://www.colorado.camiloatacadista.com.br/p/Vinho-Brasileiro-Tinto-Suave-Campo-Largo-Serra-Gaucha-Garrafa-750ml"}],
+ ["leitetiroltp1l", {"file": "referencia-70070.webp", "source": "https://mercado.carrefour.com.br/leite-uht-integral-tirol-caixa-com-tampa-1-l-5264472/p"}],
+ ["bombomlactafavoritos2506g", {"file": "referencia-1521368.webp", "source": "https://www.carrefour.com.br/bombons-lacta-favoritos-sortidos-caixa-2506g-mp933478843/p"}],
+ ["crtratskala1kg", {"file": "7897042019328.webp"}],
+]);
 function fiscalDisplayPhoto(item,allowFamily=true){
  const src=listProductPhoto(item);
  if(src)return {src,kind:item.fiscalProductMatch?.reference?'catalog':'exact'};
  const label=C.normalize(item.originalName||item.name);
- const reference=allowFamily?FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label)):null;
+ const reference=allowFamily?FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label))||FISCAL_ADDITIONAL_PHOTOS.get(label.replace(/\s+vl\s+total\.?$/,'').replace(/[^a-z0-9]/g,'')):null;
  const familySrc=reference?imageFromCatalog({imageUrl:'./catalog/fotos/'+reference.file}):'';
  return {src:familySrc,kind:familySrc?'family':'',detail:reference?.detail};
 }
