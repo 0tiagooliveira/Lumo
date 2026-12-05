@@ -775,6 +775,16 @@ h1,h2,h3,h4,.display,.page-title,.hero h1,.onboard h1{font-weight:650!important;
 .list-icon-option input:checked+.list-icon-face .list-icon-emoji{color:var(--accent)}
 .list-icon-face{background:var(--surface);border-width:1px;box-shadow:0 3px 12px rgba(0,0,0,.025)}
 .list-icon-option input:checked+.list-icon-face{border-width:2px}
+
+.fiscal-product{width:100%;text-align:left;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;padding:10px 0}
+.fiscal-product>span.flex1{min-width:0;overflow-wrap:anywhere}
+.fiscal-product small{display:block;color:var(--muted);margin-top:3px}
+.fiscal-product[hidden]{display:none}
+.fiscal-extra{border:1px solid var(--border);padding:12px 14px;border-radius:14px}
+.fiscal-extra summary{cursor:pointer;font-weight:650}
+.fiscal-extra p{margin:10px 0}
+[data-fiscal-status]:empty{display:none}
+.scan-product-match{display:flex;gap:12px;align-items:center;padding:12px;background:var(--soft);border:1px solid var(--border);border-radius:16px;margin-bottom:14px}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -912,6 +922,12 @@ body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
 .lumo-conflict{background:#fff4e9;border:1px solid #f0bc8c;border-radius:15px;padding:12px;margin:10px 0}.lumo-conflict strong{font-size:13px}.lumo-conflict p{font-size:12px!important;margin:6px 0!important}.lumo-conflict .lumo-conflict-actions{display:flex;gap:6px}.lumo-conflict button{font-size:12px;border:1px solid #dfb28d;background:#fff}.lumo-conflict button[data-cloud-choice="remote"]{background:#fdfbf8}.lumo-conflict button[data-cloud-choice="local"]{background:#1e1b17;color:#fff}
 
 .lumo-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+.lumo-cloud-panel [hidden]{display:none!important}
+.lumo-cloud-panel .lumo-cloud-primary{background:var(--accent);color:var(--accent-ink,#201c19)}
+body[data-theme=dark] .lumo-cloud-panel{background:var(--surface);color:var(--ink);border-color:var(--border)}
+body[data-theme=dark] .lumo-cloud-panel p{color:var(--ink2)}
+body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud-secondary,.lumo-panel-top button){background:var(--soft);color:var(--ink);border-color:var(--border)}
 </style></head><body><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
 <div class="lumo-gate-shell">
   <section class="lumo-gate-story" aria-labelledby="lumo-gate-title">
@@ -1215,7 +1231,7 @@ window.APP_BRANDING = Object.freeze({
   /* Importa os itens da VISUALIZAÇÃO PÚBLICA do DANFE NFC-e.
      É um importador de conteúdo fornecido pelo usuário, não uma autenticação na SEFAZ.
      Não retem o HTML/texto original porque pode conter CPF e outros dados privados. */
-  function parseFiscalPublicPage(input){
+  function parseFiscalPublicPage(input,{allowNoItems=false}={}){
     if(typeof input!=='string'||input.trim().length<45||input.length>3_000_000)throw Error('Selecione a consulta da nota com a lista de produtos e os valores.');
     let raw=input;
     // A consulta da SEFA/PR separa nome, Qtde, Vl. Unit e Vl. Total em colunas.
@@ -1233,6 +1249,11 @@ window.APP_BRANDING = Object.freeze({
       }
       walk(doc.body||doc.documentElement);raw=chunks.join('');
     }
+    // Chrome's print-to-PDF can split accented glyphs into separate text runs.
+    raw=raw.replace(/\(\s*C\s*[oó]\s*digo\s*:/gi,'(Código:')
+      .replace(/\bEmiss\s*[aã]\s*o\s*:/gi,'Emissão:')
+      .replace(/\bCart\s*[aã]\s*o\s+de\s+Cr\s*[eé]\s*dito\b/gi,'Cartão de crédito')
+      .replace(/\bCart\s*[aã]\s*o\s+de\s+D\s*[eé]\s*bito\b/gi,'Cartão de débito');
     raw=raw.replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\n[ \t]+/g,'\n').replace(/\n{3,}/g,'\n\n');
     const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean);
     const items=[];let current=null;
@@ -1274,13 +1295,17 @@ window.APP_BRANDING = Object.freeze({
         if(current.parts.length<24)current.parts.push(line);}
     }
     flush();
-    if(!items.length)throw Error('Não encontrei itens da NFC-e. No portal toque em “Imprimir”, salve em PDF e importe esse PDF, ou copie o DANFE completo.');
+    if(!items.length&&!allowNoItems)throw Error('Não encontrei itens da NFC-e. No portal toque em “Imprimir”, salve em PDF e importe esse PDF, ou copie o DANFE completo.');
     const full=lines.join(' ');
-    const totalMatch=full.match(/(?:Valor\s+a\s+pagar\s*(?:R\$)?\s*:?|Valor\s+total\s+(?:da\s+nota|R\$)\s*:?)\s*([\d.,]+)/i);
+    const totalMatch=full.match(/Valor\s+a\s+pagar\s*(?:R\$)?\s*:?\s*([\d.,]+)/i)||
+      full.match(/Valor\s+total\s+(?:da\s+nota|R\$)\s*:?\s*([\d.,]+)/i);
     const discountMatch=full.match(/(?:Desconto(?:s)?(?:\s+total)?\s*(?:R\$)?\s*:?)\s*([\d.,]+)/i);
     const dateMatch=full.match(/Emiss[aã]o(?:\s*:\s*|\s+em\s+)(\d{2})\/(\d{2})\/(20\d{2})/i);
     const headerIndex=lines.findIndex(x=>/DOCUMENTO AUXILIAR DA NOTA FISCAL DE CONSUMIDOR ELETR[ÔO]NICA/i.test(x));
-    let store='';if(headerIndex>=0){store=lines.slice(headerIndex+1,headerIndex+7).find(x=>x.length>5&&!/^(?:ELETR[ÔO]NICA|CNPJ\s*:|IMPRIMIR|NOTA FISCAL|NFC[- ]?E|CPF\s*:|RUA\s|AVENIDA\s)/i.test(x)&&!/^[\d.,\s]+$/.test(x))||'';}
+    const skipFiscalHeading=text=>/^(?:NFC.?E|NOTA FISCAL|DOCUMENTO AUXILIAR|IMPRIMIR|CPF)/i.test(text);
+    const cnpjIndex=lines.findIndex(x=>/^CNPJ\s*:/i.test(x));
+    let store=cnpjIndex>0&&!skipFiscalHeading(lines[cnpjIndex-1])?lines[cnpjIndex-1]:'';
+    if(!store&&headerIndex>=0){store=lines.slice(headerIndex+1,headerIndex+7).find(x=>x.length>5&&!/^(?:ELETR[ÔO]NICA|CNPJ\s*:|IMPRIMIR|NOTA FISCAL|NFC[- ]?E|CPF\s*:|RUA\s|AVENIDA\s)/i.test(x)&&!/^[\d.,\s]+$/.test(x))||'';}
     const cnpjMatch=full.match(/\bCNPJ\s*:\s*([\d.\/-]{14,20})/i);
     const keySection=full.match(/Chave\s+de\s+acesso\s*:?\s*(?:Consulte\s+pela\s+Chave\s+de\s+Acesso\s+em\s+https?:\/\/\S+\s*)?([\d\s]{44,75})/i);
     let key=(keySection?.[1]||'').replace(/\D/g,'').slice(0,44);
@@ -1294,10 +1319,14 @@ window.APP_BRANDING = Object.freeze({
     const discountCents=discountMatch?toCents(discountMatch[1]):0;
     const itemSum=items.reduce((sum,x)=>sum+x.totalCents,0);
     if(totalMatch&&Math.abs(itemSum-discountCents-totalCents)>2)issues.push('A soma dos itens não confere com o total da nota. Confira descontos, frete e possíveis produtos ausentes.');
-    const payment=/Cart[aã]o\s+de\s+D[eé]bito/i.test(full)?'Cartão de débito':/Cart[aã]o\s+de\s+Cr[eé]dito/i.test(full)?'Cartão de crédito':/\bPix\b/i.test(full)?'Pix':/Dinheiro/i.test(full)?'Dinheiro':'Não informado';
+    const paymentTypes=[['Cr[eé]dito','Cartão de crédito'],['D[eé]bito','Cartão de débito']]
+      .filter(([label])=>new RegExp('Cart[aã]o\\s+de\\s+'+label,'i').test(full)).map(([,label])=>label);
+    if(/\bPix\b/i.test(full))paymentTypes.push('Pix');
+    if(/\bDinheiro\b/i.test(full))paymentTypes.push('Dinheiro');
+    const payment=paymentTypes.length>1?'Pagamento dividido':paymentTypes[0]||'Não informado';
     const fiscal=key?validateAccessKey(key):null;
     if(fiscal&&!fiscal.valid)issues.push(...fiscal.issues);
-    return {id:uid(),source:'Consulta pública fornecida pelo usuário',key,store:store||'Estabelecimento',cnpj:cnpjMatch?cnpjMatch[1].replace(/\D/g,''):'',date:dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'',totalCents,discountCents,payment,items,importedAt:now(),fiscalIssues:issues,fiscalValidFormat:fiscal?.valid??false,verified:false,sourceNote:'Dados extraídos localmente da consulta fornecida pelo usuário; sem autenticação fiscal.'};
+    return {id:uid(),source:'Consulta pública fornecida pelo usuário',key,store,address:cnpjIndex>=0&&/^(?:Rua|Avenida|Av\.|Rodovia)\s/i.test(lines[cnpjIndex+1]||'')?lines[cnpjIndex+1]:'',cnpj:cnpjMatch?cnpjMatch[1].replace(/\D/g,''):'',date:dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'',totalCents,discountCents,payment,totalConfirmed:Boolean(totalMatch),items,importedAt:now(),fiscalIssues:issues,fiscalValidFormat:fiscal?.valid??false,verified:false,sourceNote:'Dados extraídos localmente da consulta fornecida pelo usuário; sem autenticação fiscal.'};
   }
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -1461,9 +1490,9 @@ function normalizeEntry(raw,marketId,source='Importado pelo usuário'){
 }
 function mergeEntries(existing=[],incoming=[]){const out=[...existing];for(const row of incoming){const at=out.findIndex(e=>e.marketId===row.marketId&&(row.sku&&row.sku===e.sku||row.barcode&&e.barcode===row.barcode));if(at>=0){out[at]={...out[at],...row,approved:out[at].approved||row.approved};}else out.push(row);}return out;}
 const VERIFIED_PACKSHOTS=Object.freeze((globalThis.LumoCatalogPackshots||[]).map(
- ([sku,barcode,name,brand,url,imageUrl,requiresPackagingCheck])=>({
+ ([sku,barcode,name,brand,url,imageUrl,requiresPackagingCheck,snapshotPriceCents,checkedAt])=>({
   marketId:sku?'muffato':'outro',sku,barcode:gtinKey(barcode),name,brand,url,imageUrl,requiresPackagingCheck,
-  source:sku?'Catálogo do Super Muffato':'Referência externa conferida'
+  ...(snapshotPriceCents?{snapshotPriceCents,checkedAt}:{}),source:sku?'Catálogo do Super Muffato':'Referência externa conferida'
  })));
 const VERIFIED_PHOTOS_BY_GTIN=new Map(VERIFIED_PACKSHOTS.filter(row=>row.barcode).map(row=>[row.barcode,row]));
 function allEntries(personal=[]){const out=mergeEntries(BUNDLED_PRODUCTS,VERIFIED_PACKSHOTS);for(const row of (Array.isArray(personal)?personal:[])){const at=out.findIndex(e=>e.marketId===row.marketId&&(row.sku&&row.sku===e.sku||row.barcode&&row.barcode===e.barcode));if(at<0)out.push(row);else out[at]={...out[at],...row};}return out;}
@@ -1846,7 +1875,7 @@ function itemsFor(id){return state.items.filter(x=>x.listId===id);}
 function activeItems(){return itemsFor(activeList()?.id);}
 function closeModal(){stopScan();modal=null;modalData={};draftReceipt=null;render();}
 function showModal(name,data={}){modal=name;modalData=data;render();if(name==='price-quick'){const input=$('#field-price');input?.focus();input?.select();}else requestAnimationFrame(()=>$('#modal-first')?.focus());}
-function nav(){const items=[['home','Home','home'],['lists','Listas','lists'],['purchase','Compra','cart'],['history','Histórico','clock'],['note','Nota','scan']];return `<nav class="bottom-nav" aria-label="Navegação principal">${items.map(([screen,label,ic])=>`<button class="nav-link ${view===screen?'active':''}" data-action="nav" data-to="${screen}" aria-current="${view===screen?'page':'false'}">${icon(ic)}<span>${label}</span></button>`).join('')}</nav>`;}
+function nav(){const items=[['home','Home','home'],['lists','Listas','lists'],['purchase','Compra','cart'],['history','Histórico','clock'],['note','Nota','scan']];return `<nav class="bottom-nav" aria-label="Navegação principal">${items.map(([screen,label,ic])=>`<button class="nav-link ${(view==='receipt-detail'?'note':view==='purchase-detail'?'history':view)===screen?'active':''}" data-action="nav" data-to="${screen}" aria-current="${view===screen?'page':'false'}">${icon(ic)}<span>${label}</span></button>`).join('')}</nav>`;}
 function header({back=null,subtitle='' }={}){return `<header class="topbar"><div class="row">${back?`<button class="icon-btn" data-action="nav" data-to="${back}" aria-label="Voltar">${icon('back')}</button>`:''}<div class="brand">${mascot('brand-mascot')}<span>${esc(B.name)}</span></div></div><div class="row">${subtitle?`<span class="tiny muted">${esc(subtitle)}</span>`:''}<button class="icon-btn" data-action="nav" data-to="settings" aria-label="Configurações">${icon('settings')}</button></div></header>`;}
 function render(){applyBrandTheme();document.body.dataset.theme=(state.onboarded?state.theme:onboardDraft.theme)==='dark'?'dark':'light';document.body.dataset.screen=view;if(!state.onboarded){$('#app').innerHTML=onboarding();return;}let body;switch(view){case'home':body=home();break;case'lists':body=listsScreen();break;case'list':body=listScreen();break;case'purchase':body=purchaseScreen();break;case'history':body=historyScreen();break;case'purchase-detail':body=purchaseDetail();break;case'note':body=noteScreen();break;case'receipt-detail':body=receiptDetail();break;case'settings':body=settingsScreen();break;default:body=home();}const motion=lastRenderedView!==view?' view-enter':'';lastRenderedView=view;$('#app').innerHTML=`<div class="app-shell"><main class="main"><div class="max-content${motion}">${body}</div></main>${nav()}</div>${modal?modalHTML():''}`;}
 function onboarding(){const names=['Tema','Objetivo','Preferências','Primeira lista','Tudo pronto'];const steps=`<div class="progress-steps" aria-label="Etapa ${onboardStep+1} de 5">${names.map((_,i)=>`<i class="${i===onboardStep?'active':i<onboardStep?'done':''}"></i>`).join('')}</div>`;let content='';if(onboardStep===0){content=`${mascot('step-illust')}<h1>Um app com a sua cara.</h1><p>Escolha o mascote, a cor e o tema. Tudo pode mudar depois.</p><h3 class="picker-heading">Escolha seu mascote</h3>${mascotPicker(onboardDraft.mascot)}<h3 class="picker-heading">Sua cor favorita</h3>${palettePicker(onboardDraft.accentColor,'onboard')}<h3 class="picker-heading">Aparência</h3><div class="theme-options"><button data-action="onboard-theme" data-value="light" class="${onboardDraft.theme==='light'?'selected':''}"><div class="theme-preview light"><i></i><i></i><i></i><i></i></div><span>☀️ Claro</span></button><button data-action="onboard-theme" data-value="dark" class="${onboardDraft.theme==='dark'?'selected':''}"><div class="theme-preview dark"><i></i><i></i><i></i><i></i></div><span>🌙 Escuro</span></button></div>`;}
@@ -1888,7 +1917,14 @@ function purchaseScreen(){const l=activeList();if(!l)return `${header()}<div cla
 function historyCard(p){return `<div class="history-card" data-action="purchase-detail" data-id="${p.id}" tabindex="0" role="button"><div class="row spread"><div class="row">${mascot('history-mascot')}<div><div class="eyebrow" style="color:#BDB5AB">COMPRA REGISTRADA</div><h3>${esc(p.store||'Compra')}</h3><p>${fmtDate(p.date)} • ${p.items.length} itens</p></div></div>${icon('chevron')}</div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${esc(p.payment||'Sem pagamento informado')}</span>${p.receiptId?`<span class="status-chip">Com nota</span>`:''}</div></div>`;}
 function historyScreen(){let arr=state.purchases.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.createdAt.localeCompare(a.createdAt));return `${header()}<div class="row spread"><div><h1 class="page-title">Histórico</h1><p class="subhead">Comprovantes e compras em um só lugar.</p></div><button class="icon-btn on" data-action="nav" data-to="note" aria-label="Importar nota fiscal">${icon('plus')}</button></div><div class="summary-strip mt-24"><div class="metric"><strong>${state.purchases.length}</strong><span>Compras</span></div><div class="metric"><strong>${state.purchases.reduce((v,p)=>v+p.items.length,0)}</strong><span>Itens</span></div><div class="metric"><strong>${money(state.purchases.reduce((v,p)=>v+(p.totalCents||0),0))}</strong><span>Total histórico</span></div></div><div class="section-head"><h2>Compras registradas</h2></div>${arr.length?arr.map(historyCard).join(''):`<div class="empty">${mascot('')}<h2>Histórico esperando você</h2><p>Finalize uma compra ou importe uma nota fiscal em XML para começar.</p><button class="btn btn-primary" data-action="nav" data-to="note">Importar nota</button></div>`}`;}
 function purchaseDetail(){let p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;return `${header({back:'history'})}<div class="row spread mb-20"><div><div class="eyebrow">COMPRA ARQUIVADA</div><h1 class="page-title">Compra guardada!</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-card"><div class="row spread"><div class="row">${mascot('')}<div><h3>${esc(p.store)}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2><span class="tiny muted">Toque para corrigir</span></div>${p.items.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p></div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
-function noteScreen(){return `${header()}<div class="row spread mb-20"><div><h1 class="page-title">Ler uma nota</h1><p class="subhead">Use QR, XML ou foto. Confira tudo antes de salvar.</p></div>${mascot()}</div><div class="hero mb-20" style="background:linear-gradient(135deg,#FFC779,#FF9733);"><div class="row spread"><div><h1>O cupom vira<br>histórico.</h1></div>${icon('receipt',49)}</div><button class="btn btn-dark btn-full mt-24" data-action="scan-note">${icon('scan')} Escanear QR da NFC-e</button></div><div class="qr-quick-actions"><button class="qr-action" data-action="qr-gallery">${icon('image',22)}<span>Imagem do QR<small>Galeria ou captura de tela</small></span></button><button class="qr-action" data-action="qr-camera-photo">${icon('camera',22)}<span>Fotografar QR<small>Se a leitura ao vivo falhar</small></span></button><button class="qr-action" data-action="paste-clipboard-qr">${icon('copy',22)}<span>Colar QR<small>Link ou chave copiados</small></span></button></div><div class="section-head"><h2>Trazer produtos da consulta</h2></div><div class="card fiscal-import-card"><p>Se a nota abriu na Fazenda, toque em “Imprimir”, salve como PDF e importe aqui. O Lumo lê a lista de itens para você conferir.</p><div class="fiscal-import-choices"><button class="btn btn-primary" data-action="fiscal-page-pdf">${icon('upload',18)} Importar PDF</button><button class="btn btn-soft" data-action="fiscal-page-images">${icon('image',18)} Capturas da tela</button><button class="btn btn-soft" data-action="fiscal-page-paste">${icon('copy',18)} Colar texto</button></div></div><div class="section-head"><h2>Outras formas</h2></div><div class="home-grid"><button class="home-tile" data-action="upload-xml"><span>${icon('upload',29)}</span><div><h3>Arquivo XML</h3><small>Itens, loja, data e totais reais</small></div></button><button class="home-tile" data-action="photo-note"><span>${icon('camera',29)}</span><div><h3>Foto da nota</h3><small>Anexar cupom e tentar reconhecer</small></div></button><button class="home-tile" data-action="paste-url"><span>${icon('copy',29)}</span><div><h3>Link ou chave</h3><small>QR ou 44 dígitos da NFC-e</small></div></button><button class="home-tile" data-action="manual-receipt"><span>${icon('edit',29)}</span><div><h3>Registrar manual</h3><small>Quando a leitura falhar</small></div></button></div><div class="banner mt-24">O QR identifica a nota, mas a lista de produtos vem da consulta fiscal. Se o portal impedir o acesso direto, use a opção Imprimir → Salvar como PDF ou importe capturas da tela. Confira o resultado antes de salvar.</div><div class="section-head"><h2>Notas guardadas</h2></div>${state.receipts.length?state.receipts.slice().sort((a,b)=>b.importedAt.localeCompare(a.importedAt)).map(r=>`<button class="list-card" data-action="receipt-detail" data-id="${r.id}" style="width:100%;text-align:left"><div class="list-mark">📄</div><div class="flex1"><h3>${esc(r.store||'Nota aguardando dados')}</h3><p>${fmtDate(r.date)} · ${r.items?.length||0} itens · ${esc(r.source)}</p></div><strong>${receiptTotalDisplay(r)}</strong></button>`).join(''):`<div class="card"><p class="muted small">Nenhuma nota importada ainda. Você pode começar pelo XML, que oferece a leitura mais completa.</p></div>`}<input type="file" id="file-xml" class="file-control" accept=".xml,application/xml,text/xml"><input type="file" id="file-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="file-image-upload" class="file-control" accept="image/*"><input type="file" id="file-qr-camera" class="file-control" accept="image/*" capture="environment">` ;}
+function noteScreen(){
+ return `${header()}<h1 class="page-title">Notas fiscais</h1>
+ <div class="fiscal-import-guide">
+ <button class="btn btn-primary btn-full" data-action="fiscal-page-pdf">${icon('upload',18)} Importar PDF da nota</button>
+ <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="scan-note">${icon('scan',18)} Ler QR</button><button class="btn btn-soft" data-action="upload-xml">${icon('upload',18)} Importar XML</button></div>
+ <details class="fiscal-extra mt-14"><summary>Mais formas de adicionar</summary>
+ <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="qr-gallery">Imagem do QR</button><button class="btn btn-soft" data-action="qr-camera-photo">Fotografar QR</button><button class="btn btn-soft" data-action="paste-url">Link ou chave</button><button class="btn btn-soft" data-action="fiscal-page-images">Capturas do DANFE</button><button class="btn btn-soft" data-action="fiscal-page-paste">Colar texto</button><button class="btn btn-soft" data-action="photo-note">Foto do cupom</button><button class="btn btn-soft" data-action="manual-receipt">Adicionar manualmente</button></div></details>
+ <p data-fiscal-status class="small muted mt-14" role="status"></p></div><div class="section-head"><h2>Notas guardadas</h2></div>${state.receipts.length?state.receipts.slice().sort((a,b)=>b.importedAt.localeCompare(a.importedAt)).map(r=>`<button class="list-card" data-action="receipt-detail" data-id="${r.id}" style="width:100%;text-align:left"><div class="list-mark">📄</div><div class="flex1"><h3>${esc(r.store||'Nota aguardando dados')}</h3><p>${r.items?.length?((r.date?fmtDate(r.date)+' · ':'')+r.items.length+' produtos'):'Aguardando produtos'}</p></div><strong>${receiptTotalDisplay(r)}</strong></button>`).join(''):`<div class="card"><p class="muted small">Nenhuma nota importada ainda. Você pode começar pelo XML, que oferece a leitura mais completa.</p></div>`}<input type="file" id="file-xml" class="file-control" accept=".xml,application/xml,text/xml"><input type="file" id="file-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="file-image-upload" class="file-control" accept="image/*"><input type="file" id="file-qr-camera" class="file-control" accept="image/*" capture="environment">` ;}
 
 
 // Catálogo unificado: pesquisa assistida das lojas, vínculos por rede e EAN global.
@@ -2141,9 +2177,40 @@ function applyLearnedMuffatoToDraft(r){
  return n;
 }
 
-function receiptKnownTotal(r){return Number(r?.totalCents)>0||r?.totalConfirmed===true;}
+function receiptKnownTotal(r){return r?.totalConfirmed===true||(r?.totalConfirmed!==false&&Number(r?.totalCents)>0);}
 function receiptTotalDisplay(r){return receiptKnownTotal(r)?money(r.totalCents):'Valor não informado';}
-function receiptDetail(){const r=state.receipts.find(x=>x.id===receiptId);if(!r)return `${header({back:'note'})}<h2>Nota não encontrada</h2>`;const linked=state.purchases.find(p=>p.receiptId===r.id);return `${header({back:'note'})}<div class="row spread"><div><div class="eyebrow">Nota fiscal</div><h1 class="page-title">${esc(r.store||'Nota guardada')}</h1></div><button class="icon-btn" data-action="delete-receipt" data-id="${r.id}" aria-label="Apagar nota">${icon('trash')}</button></div><div class="soft-card mt-24"><p class="eyebrow">VALOR DA NOTA</p><div class="display mt-6">${receiptTotalDisplay(r)}</div><p class="small muted mt-6">${fmtDate(r.date)} ${r.cnpj?'· CNPJ '+esc(r.cnpj):''}</p><p class="small muted">${esc(r.address||'')}</p>${r.key?`<p class="tiny muted mt-14" style="overflow-wrap:anywhere">Chave: ${esc(r.key)}</p>`:''}</div>${fiscalMeta(r)}${marketSourcePanel(r,'saved')}${!r.items?.length?fiscalImportActions(r):''}<div class="row wrap mt-14">${r.qrUrl?`<button class="btn btn-soft btn-sm" data-action="open-receipt-link" data-id="${r.id}">${icon('external')} Consulta oficial</button>`:''}${linked?`<button class="btn btn-primary btn-sm" data-action="purchase-detail" data-id="${linked.id}">${icon('cart')} Ver compra vinculada</button>`:''}<button class="btn btn-soft btn-sm" data-action="edit-receipt" data-id="${r.id}">${icon('edit')} Corrigir dados</button></div>${r.items?.length?`<div class="section-head"><h2>${r.items.length} produtos</h2><span class="tiny muted">Valores da nota</span></div>${r.items.map((i,j)=>`<button class="receipt-line" style="width:100%;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--ink);text-align:left" data-action="receipt-saved-edit-item" data-index="${j}" data-id="${r.id}"><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><h4>${esc(i.name)}</h4><p>${esc(i.originalName||i.name)} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}</p></div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}`:`<div class="banner mt-24">Esta nota ainda não tem produtos importados. Abra a consulta fiscal e use Imprimir → Salvar como PDF. Depois escolha Importar PDF no Lumo.</div>`}${r.photo?`<div class="section-head"><h2>Foto anexada</h2></div><div class="photo-row"><a href="${r.photo}" target="_blank" rel="noopener"><img src="${r.photo}" alt="Foto da nota fiscal anexada"></a></div>`:''}${r.ocrText?`<details class="mt-24"><summary>Texto reconhecido (sujeito a erros)</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(r.ocrText.slice(0,8000))}</pre></details>`:''}<button class="btn btn-soft btn-full mt-24" data-action="receipt-saved-add-item" data-id="${r.id}">${icon('plus')} Completar itens manualmente</button>${!linked&&r.items?.length?`<button class="btn btn-primary btn-full mt-24" data-action="receipt-to-purchase" data-id="${r.id}">${icon('check')} Salvar como compra no histórico</button>`:''}`;}
+function fiscalItems(r,context){
+ if(!r.items?.length)return '';
+ const saved=context==='saved',id=saved?'saved-fiscal-search':'draft-fiscal-search';
+ const market=catalogMarketForReceipt(r),entries=Cat.allEntries(state.marketProducts);
+ const artwork=item=>{
+  const match=Cat.findMatch(item,{marketId:market,entries,mappings:state.marketMappings});
+  return listProductArtwork(!item.barcode&&match&&!match.difference?{...item,barcode:match.entry.barcode}:item);
+ };
+ return `<section class="fiscal-items"><div class="section-head"><h2>${r.items.length} produtos</h2><span class="small muted" data-fiscal-count></span></div>
+ <label class="small" for="${id}">Buscar na nota</label><input class="input mt-6" type="search" id="${id}" data-fiscal-filter placeholder="Produto ou código">
+ <div class="mt-14">${r.items.map((item,index)=>`<button type="button" class="receipt-line fiscal-product" data-fiscal-item="${esc(C.normalize([item.name,item.originalName,item.sku,item.barcode].filter(Boolean).join(' ')))}" data-action="receipt-${context}-edit-item" data-index="${index}" data-id="${esc(r.id)}">
+ <span class="item-icon">${artwork(item)}</span><span class="flex1"><strong>${esc(item.name)}</strong><small>${esc(item.qty)} ${esc(item.unit)} × ${money(item.unitPriceCents)}${item.sku?' · '+esc(item.sku):''}</small></span><b>${money(item.totalCents??C.lineTotal(item))}</b></button>`).join('')}</div></section>`;
+}
+function fiscalDetails(r){
+ return r.key?`<details class="fiscal-extra mt-14"><summary>Chave e dados fiscais</summary>${fiscalMeta(r)}</details>`:'';
+}
+function receiptDetail(){
+ const r=state.receipts.find(x=>x.id===receiptId);
+ if(!r)return `${header({back:'note'})}<h2>Nota não encontrada</h2>`;
+ const linked=state.purchases.find(p=>p.receiptId===r.id),pending=!r.items?.length;
+ const store=r.store&&r.store!=='Nota aguardando dados'?r.store:'Nota fiscal';
+ return `${header({back:'note'})}<h1 class="page-title">${esc(store)}</h1>
+ <div class="soft-card mt-14"><div class="row spread"><strong>${pending?'Aguardando produtos':'Total da nota'}</strong>${receiptKnownTotal(r)?`<strong>${receiptTotalDisplay(r)}</strong>`:''}</div>
+ <p class="small muted mt-6">${[r.date?fmtDate(r.date):'',r.cnpj?'CNPJ '+r.cnpj:'',!pending?r.items.length+' produtos':''].filter(Boolean).map(esc).join(' · ')}</p>${r.address?`<p class="small muted mt-6">${esc(r.address)}</p>`:''}</div>
+ ${pending?fiscalImportActions(r):receiptAuditPanel(r)}
+ ${fiscalItems(r,'saved')}${!pending?marketSourcePanel(r,'saved'):''}
+ <div class="row wrap mt-14">${linked?`<button class="btn btn-soft btn-sm" data-action="purchase-detail" data-id="${esc(linked.id)}">Ver compra no histórico</button>`:''}
+ <button class="btn btn-soft btn-sm" data-action="edit-receipt" data-id="${esc(r.id)}">Corrigir dados</button><button class="btn btn-soft btn-sm" data-action="receipt-saved-add-item" data-id="${esc(r.id)}">Adicionar item</button></div>
+ ${fiscalDetails(r)}${r.photo?`<details class="fiscal-extra mt-14"><summary>Foto do comprovante</summary><div class="photo-row"><img src="${esc(r.photo)}" alt="Foto da nota fiscal anexada"></div></details>`:''}
+ ${!linked&&!pending&&receiptKnownTotal(r)?`<button class="btn btn-primary btn-full mt-14" data-action="receipt-to-purchase" data-id="${esc(r.id)}">Salvar compra no histórico</button>`:''}
+ <button class="btn btn-soft btn-sm mt-14" data-action="delete-receipt" data-id="${esc(r.id)}">Apagar nota</button>`;
+}
 function settingsScreen(){return `${header({back:'home'})}<h1 class="page-title">Configurações</h1><p class="subhead">Controle seus dados e a aparência.</p><section class="personalize-hero"><div class="personalize-copy"><span class="eyebrow">SEU ESTILO</span><h2>Um app que combina com você.</h2><p>Escolha seu companheiro favorito. Ele ganha vida nos pequenos momentos da sua compra.</p></div>${mascot('personalize-mascot')}</section><div class="section-head"><h2>Escolha seu companheiro</h2><span class="status-chip">7 personagens</span></div>${mascotPicker(state.settings?.mascot)}<div class="section-head"><h2>Crie sua paleta</h2></div>${palettePicker(state.settings?.accentColor)}<div class="section-head"><h2>Seu perfil</h2></div><div class="card"><div class="settings-row"><div><h3>Seu nome</h3><p>${esc(state.userName||'Ainda não informado')}</p></div><button class="btn btn-soft btn-sm" data-action="edit-profile">Editar</button></div><div class="settings-row"><div><h3>Tema</h3><p>Troque quando quiser.</p></div><div class="tiny-segment"><button class="${state.theme==='light'?'active':''}" data-action="theme" data-value="light">Claro</button><button class="${state.theme==='dark'?'active':''}" data-action="theme" data-value="dark">Escuro</button></div></div><div class="settings-row"><div><h3>Nome do aplicativo</h3><p>${esc(B.name)} · cor personalizável</p></div><span class="status-chip orange">Configurável</span></div></div><div class="section-head"><h2>Conta e compartilhamento</h2></div>
 <div class="card"><div class="settings-row"><div><h3>Compartilhar listas</h3><p>Gerencie convites e a sincronização das suas listas.</p></div><button type="button" class="btn btn-soft btn-sm" data-lumo-open-cloud>Gerenciar</button></div>
 <div class="settings-row"><div><h3>Sua conta</h3><p>Encerrar a sessão neste aparelho.</p></div><button type="button" class="btn btn-soft btn-sm" data-lumo-logout>Sair</button></div></div>${marketCatalogSettings()}<div class="section-head"><h2>Backup e privacidade</h2></div><div class="card"><div class="settings-row"><div><h3>Exportar meu backup</h3><p>Baixe listas, produtos, compras e notas em JSON.</p></div><button class="btn btn-primary btn-sm" data-action="backup-export">${icon('download')} Baixar</button></div><div class="settings-row"><div><h3>Restaurar um backup</h3><p>Substitui os dados locais após sua confirmação.</p></div><button class="btn btn-soft btn-sm" data-action="backup-import">${icon('upload')} Importar</button></div><div class="settings-row"><div><h3>Limpar dados deste dispositivo</h3><p>Remove seu histórico e listas daqui.</p></div><button class="btn btn-danger btn-sm" data-action="reset-all">${icon('trash')} Limpar</button></div></div><input type="file" id="file-backup" class="file-control" accept="application/json,.json"><div class="section-head"><h2>Sobre esta versão</h2></div><div class="card"><p><strong>${esc(B.name)} · MVP ${esc(B.version)}</strong></p><p class="small muted mt-6">Funciona sem conta e sem backend, com armazenamento privado neste navegador. Não sincroniza dispositivos. Para o leitor de câmera e instalação como app, use HTTPS ou localhost.</p><p class="small muted mt-14">O catálogo inicial de 79 produtos de oito redes já está disponível para consulta sem arquivos. Correspondências por EAN/SKU usam códigos exatos; sugestões por nome exigem confirmação. Catálogos completos e preços em tempo real ainda não estão integrados. Importação de NFC-e pode depender do portal fiscal. Fotos reconhecidas por OCR exigem internet e revisão.</p><p class="small muted mt-14">Este é um produto original. As capturas usadas como referências não fornecem qualquer código ou API do aplicativo demonstrado.</p></div>`;}
@@ -2173,7 +2240,7 @@ case'price-quick':return it?formModal('Preço de '+it.name,
   field('Preço unitário (R$)','price',it.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99" required autofocus')+
   '<button type="button" class="btn btn-outline btn-full mb-14" data-action="price-quick-details">Editar dados do produto</button>',
   'Salvar preço','Cancelar','price-quick'):'';
- case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
+ case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${!it?scanProductPreview(d):''}${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
 case'paste-preview':{
  const batch=draftShoppingImport;
  if(!batch)return '';
@@ -2228,23 +2295,33 @@ case'photo-links-review':{
 }
 case'backup-confirm':return formModal('Restaurar backup',`<p>Isso substituirá todas as listas, compras e notas guardadas neste navegador.</p><p class="small muted mt-14">Arquivo: ${esc(d.fileName)}</p>`,'Restaurar dados','Cancelar','backup-confirm');
 default:return ''}}
-function captureReceiptDraft(){const f=document.querySelector('[data-form=receipt-review]');if(!f||!draftReceipt)return;const x=getForm(f);draftReceipt.store=x.store?.trim()||draftReceipt.store;draftReceipt.date=x.date||draftReceipt.date;draftReceipt.totalCents=C.toCents(x.total)||draftReceipt.totalCents;draftReceipt.payment=x.payment||draftReceipt.payment;}
+function captureReceiptDraft(){const f=document.querySelector('[data-form=receipt-review]');if(!f||!draftReceipt)return;const x=getForm(f);draftReceipt.store=x.store?.trim()||draftReceipt.store;draftReceipt.date=x.date||draftReceipt.date;draftReceipt.totalConfirmed=String(x.total||'').trim()!=='';draftReceipt.totalCents=draftReceipt.totalConfirmed?C.toCents(x.total):0;draftReceipt.payment=x.payment||draftReceipt.payment;}
 function receiptAuditPanel(r){
- const check=C.auditReceipt(r);const issues=[...(r.fiscalIssues||[]),...check.issues];
- if(r.source==='XML fiscal'&&!r.fiscalIssues?.length&&r.key){const key=C.validateAccessKey(r.key);if(!key.valid)issues.unshift(...key.issues);}
- return `<div class="scan-audit" aria-live="polite"><div class="scan-audit-heading"><strong>Conferência inteligente</strong><span>${r.source==='XML fiscal'?'Itens do XML':'Dados para revisar'}</span></div>${r.source==='XML fiscal'?'<p class="small">Arquivo importado. Verifique se corresponde à sua compra; o XML não foi autenticado com a SEFAZ.</p>':'<p class="small">A leitura encontrou uma referência. Não significa que a SEFAZ confirmou a nota ou forneceu produtos.</p>'}${r.items?.length?`<div class="scan-audit-math"><span>Soma dos itens: <b>${money(check.lineTotalCents)}</b></span><span>Total informado: <b>${r.totalCents?money(r.totalCents):'Não informado'}</b></span></div>`:''}${issues.length?`<ul class="scan-audit-list">${issues.slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p class="scan-audit-ok">Dados estruturais consistentes. Isso não confirma a autenticidade da nota.</p>`}</div>`;
+ if(!r.items?.length)return '';
+ const check=C.auditReceipt(r),issues=[...new Set([...(r.fiscalIssues||[]),...check.issues])];
+ return `<div class="scan-audit"><div class="scan-audit-heading"><strong>Conferência de valores</strong><span>${esc(r.source||'Nota fiscal')}</span></div>
+ <div class="scan-audit-math"><span>Produtos: <b>${money(check.lineTotalCents)}</b></span>
+ ${r.discountCents?`<span>Descontos: <b>−${money(r.discountCents)}</b></span>`:''}
+ <span>Total da nota: <b>${receiptTotalDisplay(r)}</b></span></div>
+ ${issues.length?`<ul class="scan-audit-list">${issues.map(issue=>`<li>${esc(issue)}</li>`).join('')}</ul>`:''}</div>`;
 }
 function fiscalImportActions(r){
- const isPr=r?.uf==='41'||String(r?.key||'').startsWith('41');
  const url=r?.qrUrl&&C.invoiceUrl(r.qrUrl);
- return `<div class="fiscal-import-guide"><div class="fiscal-guide-heading">${icon('receipt',21)} <div><strong>QR reconhecido; os produtos ainda não foram importados.</strong><p>A chave do QR não traz necessariamente loja, valor ou produtos. Complete com o PDF da consulta ou um XML autorizado; o Lumo organiza os itens para revisão.</p></div></div>
- <div class="fiscal-import-steps"><span>1</span><button class="btn btn-soft btn-full" type="button" data-action="fiscal-open-official">${icon('external',18)} ${url?'Abrir nota na Fazenda':'Consultar nota'+(isPr?' do Paraná':'')}</button>
- <span>2</span><div class="fiscal-mini-step"><strong>No portal, toque em “Imprimir”</strong><p>Escolha <b>Salvar como PDF</b> no celular.</p></div>
- <span>3</span><button class="btn btn-primary btn-full" type="button" data-action="fiscal-page-pdf">${icon('upload',18)} Importar PDF da nota</button></div>
- <div class="fiscal-alternatives"><p class="small muted">Outras formas de importar</p><div class="fiscal-option-grid"><button type="button" class="btn btn-soft" data-action="fiscal-page-images">${icon('image',17)} Capturas da tela</button><button type="button" class="btn btn-soft" data-action="fiscal-page-paste">${icon('copy',17)} Colar texto</button><button type="button" class="btn btn-soft" data-action="fiscal-page-file">${icon('upload',17)} HTML / TXT / XML</button></div></div>
- <p class="small muted">O PDF e as capturas são lidos no aparelho, com bibliotecas carregadas pela internet quando necessário. Os dados passam por conferência antes de salvar. Se a importação automática for bloqueada, use um desses caminhos.</p></div>`;
+ const official=Boolean(url&&/(^|\.)(fazenda\.pr\.gov\.br|sefaz\.pr\.gov\.br)$/.test(new URL(url).hostname));
+ const canOpen=official||r?.uf==='41'||String(r?.key||'').startsWith('41');
+ return `<section class="fiscal-import-guide" aria-label="Importar produtos">
+ <div class="fiscal-guide-heading">${icon('receipt',21)}<div><strong>Importar produtos da nota</strong><p>${r?.key?'A chave já está guardada. Importe o PDF ou XML para preencher a nota.':'Escolha o PDF ou XML da nota para ler os produtos e valores.'}</p></div></div>
+ <button class="btn btn-primary btn-full mt-14" type="button" data-action="fiscal-page-pdf">${icon('upload',18)} Importar PDF da nota</button>
+ <button class="btn btn-soft btn-full mt-14" type="button" data-action="fiscal-page-xml">${icon('upload',18)} Importar XML</button>
+ ${canOpen?`<button class="btn btn-outline btn-full mt-14" type="button" data-action="fiscal-open-official">${icon('external',18)} ${official?'Abrir consulta oficial':'Consultar pela chave'}</button>`:''}
+ ${r?.key?`<details class="fiscal-extra mt-14"><summary>Como baixar o PDF na Fazenda</summary><p>Abra a consulta, toque em <strong>Imprimir</strong> e escolha <strong>Salvar como PDF</strong>. Depois selecione o arquivo no Lumo.</p>${official?`<button class="btn btn-soft btn-sm" type="button" data-action="fiscal-try-direct">Tentar ler pelo portal</button>`:''}</details>`:''}
+ <details class="fiscal-extra mt-14"><summary>Outras formas de importar</summary><div class="fiscal-option-grid mt-14"><button type="button" class="btn btn-soft" data-action="fiscal-page-images">Capturas da tela</button><button type="button" class="btn btn-soft" data-action="fiscal-page-paste">Colar texto</button><button type="button" class="btn btn-soft" data-action="fiscal-page-file">HTML ou TXT</button></div></details>
+ <p data-fiscal-status class="small muted mt-14" role="status"></p></section>`;
 }
-function applyFiscalImport(content,filename='Texto copiado'){
+function setFiscalStatus(value){
+ document.querySelectorAll('[data-fiscal-status]').forEach(el=>{el.textContent=value;});
+}
+function applyFiscalImport(content){
  const raw=String(content||'');
  let parsed;
  if(/<\s*(?:\?xml|nfeProc|NFe|enviNFe)\b/i.test(raw.trim().slice(0,250)))parsed=C.parseInvoiceXML(raw);
@@ -2256,28 +2333,27 @@ function applyParsedFiscalImport(parsed){
  if(previous?.key&&parsed.key&&previous.key!==parsed.key)throw Error('A consulta pertence a OUTRA nota (chave diferente). Nada foi substituído.');
  if(previous?.cnpj&&parsed.cnpj&&previous.cnpj.replace(/\D/g,'')!==parsed.cnpj.replace(/\D/g,''))throw Error('O CNPJ da consulta é diferente do emissor identificado pelo QR. Confira se abriu a nota correta.');
  if(previous?.key&&!parsed.key){parsed.key=previous.key;parsed.fiscalIssues=[...(parsed.fiscalIssues||[]),'A página copiada não mostrou a chave fiscal. Confira se os itens pertencem a esta nota antes de salvar.'];}
- draftReceipt={...previous,...parsed,id:uid(),key:parsed.key||previous?.key||'',qrUrl:parsed.qrUrl||previous?.qrUrl||'',cnpj:parsed.cnpj||previous?.cnpj||'',uf:previous?.uf||parsed.key?.slice(0,2)||'',model:previous?.model||parsed.key?.slice(20,22)||'',store:parsed.store||previous?.store||'',date:parsed.date||previous?.date||'',importedAt:now(),verified:false};
+ draftReceipt={...previous,...parsed,id:previous?.id||parsed.id||uid(),key:parsed.key||previous?.key||'',qrUrl:parsed.qrUrl||previous?.qrUrl||'',cnpj:parsed.cnpj||previous?.cnpj||'',uf:previous?.uf||parsed.key?.slice(0,2)||'',model:previous?.model||parsed.key?.slice(20,22)||'',store:parsed.store||previous?.store||'',date:parsed.date||previous?.date||'',importedAt:now(),verified:false};
  applyLearnedMarketToDraft(draftReceipt);modal='receipt-review';modalData={};render();toast(`${draftReceipt.items.length} produto(s) encontrados. Confira tudo antes de salvar.`);
 }
 function prepareFiscalDraft(){
  if(modal==='receipt-review')captureReceiptDraft();
  else if(view==='receipt-detail'){const r=state.receipts.find(x=>x.id===receiptId);if(r)draftReceipt=C.clone(r);}
- else if(view==='note')draftReceipt=null;
+ else if(view==='note'&&modal!=='fiscal-paste')draftReceipt=null;
 }
 async function importFiscalPdf(file){
- let lib=window.pdfjsLib,cdn='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
- if(!lib){let error;
-   for(const candidate of [cdn+'pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js']){
-     try{await loadExternalScript(candidate,16000);lib=window.pdfjsLib;if(lib){cdn=candidate.includes('jsdelivr')?'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/':cdn;break;}}
-     catch(e){error=e;}
-   }
-   if(!lib)throw Error('Não consegui carregar o leitor de PDF. Conecte-se à internet ou use Colar texto / Importar HTML.');
+ let pdf;
+ try{
+  const lib=await import('./vendor/pdfjs/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',location.href).href;
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  pdf=await lib.getDocument({data:bytes,disableFontFace:true,isEvalSupported:false}).promise;
+  if(pdf.numPages>20)throw Error('PDF com páginas demais. Selecione apenas o DANFE.');
+ }catch(error){
+  if(error.message?.startsWith('PDF com')){await pdf?.destroy();throw error;}
+  throw Error('Não foi possível abrir o PDF. Confira o arquivo ou tente o XML da nota.');
  }
- lib.GlobalWorkerOptions.workerSrc=cdn+'pdf.worker.min.js';
- const bytes=new Uint8Array(await file.arrayBuffer());let pdf;
- try{pdf=await lib.getDocument({data:bytes,disableFontFace:true}).promise;}
- catch(err){throw Error('Não foi possível abrir o PDF. Confira se foi salvo como PDF pelo botão Imprimir do portal.');}
- if(pdf.numPages>20)throw Error('PDF com páginas demais. Importe apenas o DANFE da NFC-e.');
+ try{
  const all=[];
  for(let p=1;p<=pdf.numPages;p++){
    const page=await pdf.getPage(p),tc=await page.getTextContent();
@@ -2294,7 +2370,7 @@ async function importFiscalPdf(file){
  const content=all.join('\n');
  if(content.trim().length<45)throw Error('Este PDF não tem texto selecionável. Use capturas da tela ou importe o XML.');
  try{
-  applyFiscalImport(content,'PDF salvo da consulta');
+  applyParsedFiscalImport({...C.parseFiscalPublicPage(content),source:'PDF da nota'});
  }catch(primaryError){
   if(!String(primaryError?.message||'').includes('Não encontrei itens da NFC-e'))throw primaryError;
   const {parseFiscalPdfFallback}=await import('./fiscal-pdf-fallback.mjs');
@@ -2302,19 +2378,22 @@ async function importFiscalPdf(file){
   if(!recovered.items.length){
    throw Error('O PDF foi aberto, mas nenhum item foi reconhecido. Este arquivo pode ter uma estrutura diferente ou representar só o QR. Envie uma versão anonimizada para ampliar a compatibilidade, ou tente importar XML / Colar texto da nota.');
   }
+  const metadata=C.parseFiscalPublicPage(content,{allowNoItems:true});
   const parsed={
-   id:uid(),source:'PDF DANFE (leitura assistida, não verificada)',
-   key:'',store:recovered.store||'',date:recovered.date||'',totalCents:recovered.totalCents??0,
-   totalConfirmed:recovered.totalCents!==null,
+   ...metadata,source:'PDF da nota (leitura assistida)',
+   store:metadata.store||recovered.store,date:metadata.date||recovered.date,
+   totalCents:metadata.totalConfirmed?metadata.totalCents:recovered.totalCents??0,
+   totalConfirmed:metadata.totalConfirmed||recovered.totalCents!==null,
    items:recovered.items.map(item=>({
     id:uid(),name:item.name,originalName:item.name,qty:item.qty,unit:item.unit,
     unitPriceCents:item.unitPriceCents,totalCents:item.totalCents,
     category:C.category(item.name),barcode:'',sourceLine:item.line
    })),
-   fiscalIssues:recovered.issues||[],verified:false,importedAt:now(),payment:'Não informado'
+   fiscalIssues:['Leitura assistida. Compare os produtos com o PDF antes de salvar.'],verified:false,importedAt:now()
   };
   applyParsedFiscalImport(parsed);
  }
+ }finally{await pdf.destroy();}
 }
 async function importFiscalScreenshots(files){
  if(!files.length)return;
@@ -2344,21 +2423,23 @@ async function importFiscalScreenshots(files){
    toast('Reconheci texto, mas não consegui montar os itens. Confira e corrija o texto antes de analisar.');}
 }
 function selectFiscalPageFile(kind='text'){
- const input=document.createElement('input');input.type='file';input.style.display='none';
+ const input=document.createElement('input');input.type='file';input.style.display='none';input.dataset.fiscalFile=kind;
  if(kind==='pdf')input.accept='.pdf,application/pdf';
+ else if(kind==='xml')input.accept='.xml,text/xml,application/xml';
  else if(kind==='images'){input.accept='image/*';input.multiple=true;}
  else input.accept='.html,.htm,.txt,.xml,text/html,text/plain,text/xml,application/xml';
  document.body.appendChild(input);
+ input.addEventListener('cancel',()=>input.remove(),{once:true});
  input.addEventListener('change',async()=>{
    try{const files=Array.from(input.files||[]);if(!files.length)return;
-     if(kind==='pdf'){if(files[0].size>20_000_000)throw Error('PDF maior que 20 MB.');toast('Lendo PDF da nota...');await importFiscalPdf(files[0]);}
+     if(kind==='pdf'){if(files[0].size>20_000_000)throw Error('PDF maior que 20 MB.');setFiscalStatus('Lendo o PDF neste aparelho…');await importFiscalPdf(files[0]);}
      else if(kind==='images')await importFiscalScreenshots(files);
-     else{if(files[0].size>3_000_000)throw Error('Arquivo maior que 3 MB.');applyFiscalImport(await files[0].text(),files[0].name);}
-   }catch(e){toast(e.message||'Não foi possível importar a consulta.');console.warn('Importação consulta',e);}
+     else{if(files[0].size>3_000_000)throw Error('Arquivo maior que 3 MB.');applyFiscalImport(await files[0].text());}
+   }catch(e){const message=e.message||'Não foi possível importar a nota.';setFiscalStatus(message);toast(message);}
    finally{input.remove();}
  },{once:true});input.click();
 }
-function receiptReviewModal(){const r=draftReceipt;if(!r)return '';const count=r.items?.length||0;const source=r.source||'Registro manual';return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nota"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">Revisar nota fiscal</h2><button class="modal-close" data-action="close-modal">×</button></div><div class="banner mb-20">Fonte: ${esc(source)}. ${source==='XML fiscal'?'Itens extraídos do arquivo enviado.':'Os dados abaixo precisam da sua conferência. O QR ou a foto não garantem acesso aos itens.'}</div>${r.key?'<details class="fiscal-meta-collapsed"><summary>Ver dados técnicos e chave fiscal</summary>'+fiscalMeta(r)+'</details>':fiscalMeta(r)}${!count?fiscalImportActions(r):''}${marketSourcePanel(r,'draft')}${receiptAuditPanel(r)}${r.qrUrl&&count?`<button type="button" class="btn btn-soft btn-sm mb-20" data-action="open-draft-fiscal-link">${icon('external',16)} Abrir consulta fiscal</button>`:r.uf==='41'?`<p class="small muted mb-20">Para consultar apenas com a chave, use o <a href="https://www.fazenda.pr.gov.br" target="_blank" rel="noopener noreferrer">portal oficial da Fazenda do Paraná</a>.</p>`:''}<form data-form="receipt-review">${field('Estabelecimento','store',r.store||'','text','placeholder="Nome da loja"')}${field('Data','date',r.date||(r.source?.startsWith('QR')?'':todayLocal()),'date')}${field('Valor total (R$) — se conhecido','total',receiptKnownTotal(r)?String((r.totalCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ainda não informado"')}${selectField('Pagamento','payment',['Não informado','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],r.payment||'Não informado')}${count?`<p class="bold mb-12">${count} itens identificados</p><div style="max-height:165px;overflow:auto">${r.items.slice(0,45).map((i,j)=>`<button type="button" class="receipt-line" data-action="receipt-draft-edit-item" data-index="${j}" style="width:100%;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--ink);text-align:left"><span class="small">${esc(i.name)}</span><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}</div>`:`<div class="banner mb-20">Sem itens confirmados. A referência será salva em Notas, não será criada uma compra vazia no Histórico.</div>`}<button type="button" class="btn btn-soft btn-full mb-20" data-action="receipt-draft-add-item">${icon('plus')} Adicionar item à nota manualmente</button>${r.photo?`<button type="button" class="btn btn-soft btn-full mb-20" data-action="ocr-photo">${icon('spark')} Tentar reconhecer texto da foto (internet)</button>`:''}${r.ocrCandidates?.length?`<div class="ocr-suggestions"><div class="eyebrow">POSSÍVEIS ITENS DA FOTO · NÃO CONFIRMADOS</div><p class="small mt-6">A leitura por foto pode errar. Confira antes de incluir.</p>${r.ocrCandidates.slice(0,30).map(c=>`<div class="ocr-suggestion"><span>${esc(c.name)} · ${c.qty} ${esc(c.unit)}</span><strong>${money(c.totalCents)}</strong></div>`).join('')}<button type="button" class="btn btn-primary btn-full mt-14" data-action="ocr-accept-candidates">${icon('check')} Incluir sugestões para revisar</button></div>`:''}${r.ocrText?`<details class="mb-20"><summary>Texto reconhecido para conferir</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:150px;overflow:auto">${esc(r.ocrText.slice(0,5000))}</pre></details>`:''}${r.qrUrl?`<p class="inline-note">Link fiscal: ${esc(r.qrUrl.slice(0,120))}${r.qrUrl.length>120?'...':''}</p>`:''}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">Voltar</button><button type="submit" class="btn btn-primary">${count?'Salvar nota e compra':'Guardar nota'}</button></div></form></section></div>`;}
+function receiptReviewModal(){const r=draftReceipt;if(!r)return '';const count=r.items?.length||0;const source=r.source||'Registro manual';return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nota"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">Revisar nota fiscal</h2><button class="modal-close" data-action="close-modal">×</button></div>${!count?fiscalImportActions(r):receiptAuditPanel(r)}<form data-form="receipt-review">${field('Estabelecimento','store',r.store||'','text','placeholder="Nome da loja"')}${field('Data','date',r.date||'','date')}${field('Valor total (R$) — se conhecido','total',receiptKnownTotal(r)?String((r.totalCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ainda não informado"')}${selectField('Pagamento','payment',['Não informado','Pagamento dividido','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],r.payment||'Não informado')}${fiscalItems(r,'draft')}${count?marketSourcePanel(r,'draft'):''}${fiscalDetails(r)}<button type="button" class="btn btn-soft btn-full mb-20" data-action="receipt-draft-add-item">${icon('plus')} Adicionar item à nota manualmente</button>${r.photo?`<button type="button" class="btn btn-soft btn-full mb-20" data-action="ocr-photo">${icon('spark')} Tentar reconhecer texto da foto (internet)</button>`:''}${r.ocrCandidates?.length?`<div class="ocr-suggestions"><div class="eyebrow">POSSÍVEIS ITENS DA FOTO · NÃO CONFIRMADOS</div><p class="small mt-6">A leitura por foto pode errar. Confira antes de incluir.</p>${r.ocrCandidates.slice(0,30).map(c=>`<div class="ocr-suggestion"><span>${esc(c.name)} · ${c.qty} ${esc(c.unit)}</span><strong>${money(c.totalCents)}</strong></div>`).join('')}<button type="button" class="btn btn-primary btn-full mt-14" data-action="ocr-accept-candidates">${icon('check')} Incluir sugestões para revisar</button></div>`:''}${r.ocrText?`<details class="mb-20"><summary>Texto reconhecido para conferir</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:150px;overflow:auto">${esc(r.ocrText.slice(0,5000))}</pre></details>`:''}${r.qrUrl?`<p class="inline-note">Link fiscal: ${esc(r.qrUrl.slice(0,120))}${r.qrUrl.length>120?'...':''}</p>`:''}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">Voltar</button><button type="submit" class="btn btn-primary">${count?'Salvar nota':'Guardar referência'}</button></div></form></section></div>`;}
 function addItem(data, list=null){
  const l=list||activeList();if(!l)return null;
  const barcode=C.barcodeKey(data.barcode)||'';
@@ -2381,14 +2462,45 @@ function catalogUpsert(i){
  else state.catalog.push({id:uid(),name:i.name,details:i.details||'',category:i.category,barcode:key||'',imageUrl:imageFromCatalog(i),lastPriceCents:i.unitPriceCents||0,updatedAt:now()});
 }
 
+function scanPrice(barcode,reference){
+ const code=Cat.gtinKey(barcode);
+ if(!code)return null;
+ const matches=(item)=>Cat.gtinKey(item.barcode||(!item.catalogMatch?.difference?item.catalogMatch?.barcode:''))===code;
+ const previous=state.purchases.slice().sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
+ for(const purchase of previous){
+  const item=purchase.items?.find(row=>matches(row)&&row.unitPriceCents>0);
+  if(item)return {barcode:code,cents:item.unitPriceCents,label:purchase.date?'Último preço pago · '+fmtDate(purchase.date):'Último preço pago'};
+ }
+ const local=state.catalog.find(row=>matches(row)&&row.lastPriceCents>0);
+ if(local)return {barcode:code,cents:local.lastPriceCents,label:'Preço anterior no aparelho'};
+ const entry=reference?.snapshotPriceCents>0?reference:Cat.allEntries(state.marketProducts).find(row=>row.barcode===code&&row.snapshotPriceCents>0);
+ return entry?{barcode:code,cents:entry.snapshotPriceCents,label:'Referência de catálogo'+(entry.marketId==='muffato'?' Muffato':'')+(entry.checkedAt?' · '+fmtDate(entry.checkedAt):'')}:null;
+}
+function scanProductPreview(data){
+ if(!Cat.gtinKey(data.barcode)||!data.name)return '';
+ const image=Cat.VERIFIED_PHOTOS_BY_GTIN.get(Cat.gtinKey(data.barcode))||data,price=data.priceEstimate;
+ return `<div class="scan-product-match">${catalogPhoto({...image,name:data.name})}<div class="flex1"><strong>${esc(data.name)}</strong>
+ <p class="small muted mt-6">${price?`Estimativa: ${money(price.cents)} · ${esc(price.label)}`:'Sem referência de preço'}</p>
+ ${price?'<button type="button" class="btn btn-soft btn-sm mt-6" data-action="scan-price-apply">Usar estimativa</button>':''}</div></div>`;
+}
 function getForm(form){return Object.fromEntries(new FormData(form).entries());}
 function fromQR(input){
  const info=C.parseFiscalQR(input);if(!info)return null;
  return {id:uid(),source:'QR / chave fiscal (não verificado)',qrUrl:info.qrUrl||'',key:info.key||'',store:'',date:'',cnpj:info.cnpj||'',uf:info.uf||'',issueMonth:info.month||'',model:info.model||'',qrVersion:info.version||'',qrHost:info.host||'',fiscalIssues:info.issues||[],fiscalValidFormat:info.validFormat,verified:false,payment:'Não informado',totalCents:info.totalCents||0,discountCents:0,items:[],importedAt:now()};
 }
+function showFiscalReference(reference){
+ const saved=state.receipts.find(r=>(reference.key&&r.key===reference.key)||(reference.qrUrl&&r.qrUrl===reference.qrUrl));
+ if(saved){
+  if(!saved.qrUrl&&reference.qrUrl){saved.qrUrl=reference.qrUrl;save();}
+  draftReceipt=null;
+  go('receipt-detail',{receiptId:saved.id});
+  return;
+ }
+ draftReceipt=reference;modal='receipt-review';render();
+}
 function fiscalMeta(r){if(!r?.key)return '';const parsed=C.parseFiscalQR(r.key);r={...r,uf:r.uf||parsed?.uf,model:r.model||parsed?.model,issueMonth:r.issueMonth||parsed?.month,cnpj:r.cnpj||parsed?.cnpj};const loc=r.uf==='41'?'Paraná':(r.uf?'UF '+r.uf:'UF não identificada');return `<div class="qr-fiscal-meta"><div class="qr-data-title">Dados da referência fiscal <span class="qr-not-verified">não verificados</span></div><div class="qr-metadata-grid"><div><small>Estado</small><strong>${esc(loc)}</strong></div><div><small>Modelo</small><strong>${esc(r.model==='65'?'NFC-e (65)':r.model==='55'?'NF-e (55)':r.model||'Não informado')}</strong></div><div><small>Emissão (mês)</small><strong>${esc(r.issueMonth||'Não informada')}</strong></div><div><small>CNPJ do emitente</small><strong>${esc(r.cnpj||'Não identificado')}</strong></div></div>${r.qrHost?`<p class="qr-source-host">Endereço do QR: ${esc(r.qrHost)} (não verificado)</p>`:''}<div class="qr-access-key"><span>Chave de acesso</span><code>${esc(r.key)}</code><button class="btn btn-outline btn-sm" type="button" data-action="copy-fiscal-key">${icon('copy',16)} Copiar chave</button></div></div>`;}
 
-function createPurchaseFromReceipt(r){if(!r.items?.length)return null;if(state.purchases.some(p=>p.receiptId===r.id))return null;const p={id:uid(),listId:null,store:r.store||'Compra da nota fiscal',address:r.address||'',date:r.date||todayLocal(),payment:r.payment||'Não informado',discountCents:r.discountCents||0,totalCents:r.totalCents||C.listTotal(r.items),receiptId:r.id,items:C.clone(r.items).map(x=>({...x,id:uid(),originalName:x.originalName||x.name})),createdAt:now(),note:'Importado de '+r.source};state.purchases.push(p);for(const i of r.items)catalogUpsert(i);return p;}
+function createPurchaseFromReceipt(r){if(!r.items?.length||!receiptKnownTotal(r))return null;if(state.purchases.some(p=>p.receiptId===r.id))return null;const p={id:uid(),listId:null,store:r.store||'Compra da nota fiscal',address:r.address||'',date:r.date||todayLocal(),payment:r.payment||'Não informado',discountCents:r.discountCents||0,totalCents:r.totalCents,receiptId:r.id,items:C.clone(r.items).map(x=>({...x,id:uid(),originalName:x.originalName||x.name})),createdAt:now(),note:'Importado de '+r.source};state.purchases.push(p);for(const i of r.items)catalogUpsert(i);return p;}
 function duplicateReceipt(r){return state.receipts.some(e=>(r.key&&e.key===r.key)||(r.qrUrl&&e.qrUrl===r.qrUrl)||(r.source==='XML fiscal'&&!r.key&&!e.key&&e.store===r.store&&e.date===r.date&&e.totalCents===r.totalCents&&e.items?.length===r.items?.length));}
 async function handleAction(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;try{switch(action){
 case'catalog-open':{
@@ -2504,6 +2616,7 @@ case'close-backdrop':if(e.target===el)closeModal();break;
 case'share-list':window.dispatchEvent(new CustomEvent('lumo:share',{detail:{listId:activeList()?.id}}));break;
 case'search-toggle':{const box=$('#search-box');if(box){box.style.display=box.style.display==='none'?'block':'none';if(box.style.display==='block')$('#product-search')?.focus();}break;}
 case'fiscal-page-pdf':{prepareFiscalDraft();selectFiscalPageFile('pdf');break;}
+case'fiscal-page-xml':{prepareFiscalDraft();selectFiscalPageFile('xml');break;}
 case'fiscal-page-images':{prepareFiscalDraft();selectFiscalPageFile('images');break;}
 case'fiscal-page-paste':{prepareFiscalDraft();showModal('fiscal-paste');break;}
 case'fiscal-page-file':{prepareFiscalDraft();selectFiscalPageFile('text');break;}
@@ -2517,11 +2630,11 @@ case'fiscal-try-direct':{
  }
  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),7000);
  try{
-  toast('Tentando obter os itens no endereço público da SEFAZ...');
+  setFiscalStatus('Consultando o portal da Fazenda…');
   const res=await fetch(link,{method:'GET',mode:'cors',signal:ctrl.signal,redirect:'follow',credentials:'omit'});
   if(!res.ok)throw Error('Resposta '+res.status);
   const html=await res.text();applyFiscalImport(html,'Consulta online');
- }catch(err){console.info('Consulta direta bloqueada/indisponível',err?.name||'erro');toast('A consulta direta não foi permitida. Abra o portal e use “Colar produtos”.');}
+ }catch{setFiscalStatus('O portal não retornou os itens ao Lumo. Abra a consulta oficial, salve o PDF e importe o arquivo.');}
  finally{clearTimeout(timer);}break;}
 case'fiscal-open-official':{
  const r=modal==='receipt-review'?draftReceipt:state.receipts.find(x=>x.id===receiptId);
@@ -2597,6 +2710,12 @@ case'theme':change(()=>state.theme=el.dataset.value);break;
 case'backup-export':exportBackup();break;
 case'backup-import':$('#file-backup')?.click();break;
 case'photo-links-import':$('#file-photo-links')?.click();break;
+case'scan-price-apply':{
+ const estimate=modalData.priceEstimate,form=el.closest('form');
+ if(!estimate||!form||Cat.gtinKey(form.elements.barcode.value)!==estimate.barcode){toast('O código do produto mudou. Faça uma nova leitura para consultar o preço.');break;}
+ form.elements.price.value=(estimate.cents/100).toFixed(2).replace('.',',');
+ form.elements.price.focus();break;
+}
 case'reset-all':showModal('confirm',{kind:'reset-all',title:'Apagar tudo?',description:'Isso apagará listas, itens, histórico, notas e configurações somente neste navegador.',button:'Apagar tudo'});break;
 } }catch(err){console.error(err);toast('Não foi possível completar esta ação: '+err.message);}}
 function finishOnboarding(){state.onboarded=true;state.theme=onboardDraft.theme;state.goal=onboardDraft.goal;state.settings={...state.settings,mascot:onboardDraft.mascot,accentColor:colorSafe(onboardDraft.accentColor)};const l={id:uid(),name:onboardDraft.listName||'Mercado do mês',icon:'🛒',createdAt:now(),updatedAt:now()};state.lists.push(l);state.activeListId=l.id;listId=l.id;save();view='list';render();confirmAt(window.innerWidth/2,Math.min(window.innerHeight*.35,300),true);toast('Sua primeira lista está pronta!');void 0;}
@@ -2676,8 +2795,8 @@ case'purchase-item':{change(()=>{const p=state.purchases.find(i=>i.id===modalDat
 case'confirm':{const d=modalData;const kind=d.kind;change(()=>{if(kind==='delete-item')state.items=state.items.filter(i=>i.id!==d.id);if(kind==='delete-purchase')state.purchases=state.purchases.filter(p=>p.id!==d.id);if(kind==='delete-receipt'){state.receipts=state.receipts.filter(r=>r.id!==d.id);state.purchases.forEach(p=>{if(p.receiptId===d.id)p.receiptId=null;});}if(kind==='delete-list'){state.lists=state.lists.filter(l=>l.id!==d.id);state.items=state.items.filter(i=>i.listId!==d.id);state.activeListId=state.lists[0]?.id||null;listId=state.activeListId;}if(kind==='reset-list')state.items.filter(i=>i.listId===d.id).forEach(i=>{i.status='pending';});if(kind==='reset-all'){state=C.createInitial();state.onboarded=false;view='home';onboardStep=0;}});closeModal();if(kind==='delete-purchase')go('history');if(kind==='delete-receipt')go('note');if(kind==='delete-list')go('lists');toast('Alteração concluída.');break;}
 case'profile':change(()=>state.userName=String(x.name||'').trim().slice(0,50));closeModal();break;
 case'fiscal-paste':{applyFiscalImport(String(x.content||''),'Texto da consulta');break;}
-case'qr-url':{const parsed=fromQR(x.url);if(!parsed)return toast('Cole o link do QR ou uma chave de 44 dígitos.');draftReceipt=parsed;modal='receipt-review';render();break;}
-case'receipt-edit':change(()=>{const r=state.receipts.find(i=>i.id===modalData.id);if(r)Object.assign(r,{store:x.store,date:x.date,totalCents:C.toCents(x.total),payment:x.payment});});closeModal();break;
+case'qr-url':{const parsed=fromQR(x.url);if(!parsed)return toast('Cole o link do QR ou uma chave de 44 dígitos.');showFiscalReference(parsed);break;}
+case'receipt-edit':change(()=>{const r=state.receipts.find(i=>i.id===modalData.id);if(r)Object.assign(r,{store:x.store,date:x.date,totalCents:C.toCents(x.total),totalConfirmed:String(x.total||'').trim()!=='',payment:x.payment});});closeModal();break;
 case'receipt-item-draft':case'receipt-item-saved':{const fromDraft=type==='receipt-item-draft';const source=fromDraft?draftReceipt:state.receipts.find(r=>r.id===modalData.id);if(!source)return toast('Nota não encontrada.');const current=modalData.index!==undefined?source.items[Number(modalData.index)]:null;const qty=Number(x.qty);if(!Number.isFinite(qty)||qty<=0)return toast('Quantidade inválida.');const price=C.toCents(x.price);const total=C.toCents(x.total);const row={id:current?.id||uid(),name:x.name.trim(),originalName:current?.originalName||x.name.trim(),qty,unit:x.unit,unitPriceCents:price,totalCents:total||Math.round(qty*price),category:C.category(x.name),barcode:current?.barcode||''};if(fromDraft){if(current)Object.assign(current,row);else source.items.push(row);modal='receipt-review';modalData={};render();}else{change(()=>{if(current)Object.assign(current,row);else source.items.push(row);});closeModal();}toast('Item da nota atualizado.');break;}
 case'catalog-link':{
  const r=catalogTarget(),index=Number(modalData.index),item=r?.items?.[index];if(!item)return toast('Produto não encontrado.');
@@ -2700,7 +2819,7 @@ case'muffato-manual':{
  const entry={sku:item.sku||'',barcode,name,brand:String(x.brand||'').trim().slice(0,90),pack:String(x.pack||'').trim().slice(0,60),url,category:C.category(name),source:'Vínculo conferido pelo usuário'};
  const match={entry,method:entry.sku?'Código interno':'EAN/GTIN',difference:C.muffatoDifference(item,entry),approved:true};
  applyMuffatoItem(r,index,match);saveMuffatoLearning(item,entry);save();modal='muffato-review';render();toast('Referência guardada. O Lumo vai sugeri-la em outras notas do Muffato.');break;}
-case'receipt-review':{if(!draftReceipt)return;const r={...draftReceipt,store:x.store?.trim()||draftReceipt.store||'Nota aguardando dados',date:x.date||draftReceipt.date,totalCents:C.toCents(x.total)||C.listTotal(draftReceipt.items||[]),totalConfirmed:String(x.total||'').trim()!==''||receiptKnownTotal(draftReceipt),payment:x.payment};const existing=state.receipts.find(e=>(r.key&&e.key===r.key)||(r.qrUrl&&e.qrUrl===r.qrUrl));if(existing){if(r.items?.length&&!existing.items?.length){let updated=null;change(()=>{Object.assign(existing,{...r,id:existing.id,qrUrl:existing.qrUrl||r.qrUrl,photo:existing.photo||r.photo});updated=createPurchaseFromReceipt(existing);});closeModal();toast('Nota vinculada à consulta. Produtos importados para revisão!');if(updated)go('purchase-detail',{purchaseId:updated.id});else go('receipt-detail',{receiptId:existing.id});return;}toast('Esta nota já está registrada.');return;}if(duplicateReceipt(r)){toast('Esta nota já está registrada.');return;}let p=null;change(()=>{state.receipts.push(r);p=createPurchaseFromReceipt(r);});closeModal();toast(p?'Nota importada e compra salva!':'Referência da nota guardada.');if(p)go('purchase-detail',{purchaseId:p.id});else go('receipt-detail',{receiptId:r.id});break;}
+case'receipt-review':{if(!draftReceipt)return;const totalEntered=String(x.total||'').trim()!=='';const r={...draftReceipt,store:x.store?.trim()||draftReceipt.store, date:x.date||draftReceipt.date,totalCents:totalEntered?C.toCents(x.total):0,totalConfirmed:totalEntered,payment:x.payment};const existing=state.receipts.find(e=>e.id===r.id||(r.key&&e.key===r.key)||(r.qrUrl&&e.qrUrl===r.qrUrl));if(existing){if(r.items?.length&&!existing.items?.length){change(()=>{Object.assign(existing,{...r,id:existing.id,qrUrl:existing.qrUrl||r.qrUrl,photo:existing.photo||r.photo});createPurchaseFromReceipt(existing);});closeModal();toast('Nota vinculada à consulta. Produtos importados para revisão!');go('receipt-detail',{receiptId:existing.id});return;}toast('Esta nota já está registrada.');return;}if(duplicateReceipt(r)){toast('Esta nota já está registrada.');return;}let p=null;change(()=>{state.receipts.push(r);p=createPurchaseFromReceipt(r);});closeModal();toast(p?'Nota importada e compra salva.':r.items?.length?'Nota guardada.':'Referência da nota guardada.');go('receipt-detail',{receiptId:r.id});break;}
 case'scanner-manual':{let val=String(x.code||'').trim();await handleCode(val,scanContext);break;}
 case'photo-links-confirm':{
  const list=activeList();
@@ -3102,16 +3221,16 @@ function stopScan(){
  if(qrFallback){const instance=qrFallback;qrFallback=null;Promise.resolve().then(()=>instance.stop()).catch(()=>{}).finally(()=>{try{instance.clear();}catch{}});}
  scanBusy=false;
 }
-async function handleCode(code,context){const val=String(code||'').trim();if(!val)return toast('Informe um código.');stopScan();if(context==='note'){const parsed=fromQR(val);if(!parsed){toast('O código foi lido, mas não contém referência fiscal reconhecida. Tente o QR inteiro ou a chave de 44 dígitos.');return;}draftReceipt=parsed;modal='receipt-review';render();return;}if(!/^(?:[0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14})$/.test(val)){toast('Código de produto: use GTIN-8, UPC-12, EAN-13 ou GTIN-14.');return;}if(!C.validGTIN(val)){toast('O dígito verificador do código de barras é inválido. Confira o número.');return;}const canonical=C.barcodeKey(val);
+async function handleCode(code,context){const val=String(code||'').trim();if(!val)return toast('Informe um código.');stopScan();if(context==='note'){const parsed=fromQR(val);if(!parsed){toast('O código foi lido, mas não contém referência fiscal reconhecida. Tente o QR inteiro ou a chave de 44 dígitos.');return;}showFiscalReference(parsed);return;}if(!/^(?:[0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14})$/.test(val)){toast('Código de produto: use GTIN-8, UPC-12, EAN-13 ou GTIN-14.');return;}if(!C.validGTIN(val)){toast('O dígito verificador do código de barras é inválido. Confira o número.');return;}const canonical=C.barcodeKey(val);
  const duplicate=C.findBarcodeItem(state.items,activeList()?.id,canonical);
  if(duplicate){let count=0;change(()=>{duplicate.qty=Number((Number(duplicate.qty)+1).toFixed(3));duplicate.updatedAt=now();count=duplicate.qty;lastAnimatedItemId=duplicate.id;lastAnimationTime=Date.now();catalogUpsert(duplicate);});modal=null;render();toast(`${duplicate.name}: quantidade atualizada para ${count}.`);return;}
 
  const known=state.catalog.find(x=>C.barcodeKey(x.barcode)===canonical)||state.receipts.flatMap(r=>r.items||[]).find(x=>C.barcodeKey(x.barcode)===canonical)||state.purchases.flatMap(p=>p.items||[]).find(x=>C.barcodeKey(x.barcode)===canonical);
- if(known){modal='item-edit';modalData={name:known.name,details:known.details,barcode:val,category:known.category,unitPriceCents:known.lastPriceCents||known.unitPriceCents||0,imageUrl:known.imageUrl||'',sourceHint:'Encontrado no seu histórico local.'};render();toast('Produto reconhecido no histórico.');return;}
+ if(known&&!Cat.VERIFIED_PHOTOS_BY_GTIN.has(Cat.gtinKey(canonical))){modal='item-edit';modalData={name:known.name,details:known.details,barcode:val,category:known.category,priceEstimate:scanPrice(val),imageUrl:known.imageUrl||'',sourceHint:'Encontrado no seu histórico local.'};render();toast('Produto reconhecido no histórico.');return;}
  const prior=Cat.findMatch({barcode:canonical},{entries:Cat.allEntries(state.marketProducts),mappings:state.marketMappings});
- if(prior){const e=prior.entry;modal='item-edit';modalData={name:e.name,details:[e.brand,e.pack].filter(Boolean).join(' · '),barcode:val,imageUrl:e.imageUrl||'',category:e.category||C.category(e.name),sourceHint:'EAN encontrado em '+(e.source||catalogMarketName(e.marketId))+'. Confira antes de salvar.'};render();toast('Produto encontrado no catálogo unificado.');return;}
+ if(prior){const e=prior.entry;modal='item-edit';modalData={name:e.name,details:[e.brand,e.pack].filter(Boolean).join(' · '),barcode:val,priceEstimate:scanPrice(val,e),imageUrl:e.imageUrl||'',category:e.category||C.category(e.name),sourceHint:'EAN encontrado em '+(e.source||catalogMarketName(e.marketId))+'. Confira antes de salvar.'};render();toast('Produto encontrado no catálogo unificado.');return;}
  modal='barcode-working';modalData={barcode:val};render();
- const item={name:'',details:'',barcode:val,unitPriceCents:0,category:'Mercearia'};
+ const item={name:'',details:'',barcode:val,priceEstimate:scanPrice(val),category:'Mercearia'};
  try{
   const reference=await lookupMuffatoBarcode(Cat.gtinKey(canonical));
   if(modal!=='barcode-working'||modalData.barcode!==val)return;
@@ -3126,7 +3245,15 @@ async function handleCode(code,context){const val=String(code||'').trim();if(!va
  }catch(err){console.warn('Consulta de catálogo externo indisponível',err);toast('Consulta indisponível. Você pode completar o produto manualmente.');}
  modal='item-edit';modalData=item;render();}
 
-function inputEvent(e){if(e.target.id==='scan-zoom'){const track=scanStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),zoom=Number(e.target.value);if(track&&caps?.zoom&&zoom>=caps.zoom.min&&zoom<=caps.zoom.max){void track.applyConstraints({advanced:[{zoom}]}).catch(err=>console.warn('Zoom indisponível',err?.message||err));}return;}if(e.target.id==='catalog-browse-search'){const box=$('#catalog-browse-results');if(box)box.innerHTML=browseResults(e.target.value,$('#catalog-browse-market')?.value||'');return;}if(e.target.id==='custom-color'){const c=colorSafe(e.target.value);document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-light',`color-mix(in srgb,${c} 18%,var(--surface))`);document.documentElement.style.setProperty('--accent-on',rgbContrast(c));const label=document.querySelector('#color-code');if(label)label.textContent=c;const dot=document.querySelector('.color-live-dot');if(dot)dot.style.background=c;}if(e.target.id==='product-search'){const start=e.target.selectionStart;filter=e.target.value;render();const input=$('#product-search');if(input){input.focus();try{input.setSelectionRange(start,start);}catch{}}}}
+function inputEvent(e){
+ if(e.target.hasAttribute('data-fiscal-filter')){
+  const section=e.target.closest('.fiscal-items'),query=C.normalize(e.target.value);
+  let visible=0;
+  section.querySelectorAll('[data-fiscal-item]').forEach(row=>{row.hidden=!row.dataset.fiscalItem.includes(query);if(!row.hidden)visible++;});
+  section.querySelector('[data-fiscal-count]').textContent=query?(visible?visible+' encontrados':'Nenhum produto encontrado'):'';
+  return;
+ }
+if(e.target.id==='scan-zoom'){const track=scanStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),zoom=Number(e.target.value);if(track&&caps?.zoom&&zoom>=caps.zoom.min&&zoom<=caps.zoom.max){void track.applyConstraints({advanced:[{zoom}]}).catch(err=>console.warn('Zoom indisponível',err?.message||err));}return;}if(e.target.id==='catalog-browse-search'){const box=$('#catalog-browse-results');if(box)box.innerHTML=browseResults(e.target.value,$('#catalog-browse-market')?.value||'');return;}if(e.target.id==='custom-color'){const c=colorSafe(e.target.value);document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-light',`color-mix(in srgb,${c} 18%,var(--surface))`);document.documentElement.style.setProperty('--accent-on',rgbContrast(c));const label=document.querySelector('#color-code');if(label)label.textContent=c;const dot=document.querySelector('.color-live-dot');if(dot)dot.style.background=c;}if(e.target.id==='product-search'){const start=e.target.selectionStart;filter=e.target.value;render();const input=$('#product-search');if(input){input.focus();try{input.setSelectionRange(start,start);}catch{}}}}
 document.addEventListener('pointermove',e=>{const svg=e.target.closest?.('.mascot-svg:not(.picker-mascot)');if(!svg)return;const r=svg.getBoundingClientRect();const x=Math.max(-2,Math.min(2,(e.clientX-(r.left+r.width/2))/r.width*5));const y=Math.max(-1.5,Math.min(1.5,(e.clientY-(r.top+r.height/2))/r.height*4));const face=svg.querySelector('.mascot-face');if(face){face.style.setProperty('--look-x',x+'px');face.style.setProperty('--look-y',y+'px');}}, {passive:true});
 document.addEventListener('pointerout',e=>{const svg=e.target.closest?.('.mascot-svg:not(.picker-mascot)');if(!svg||svg.contains(e.relatedTarget))return;const face=svg.querySelector('.mascot-face');if(face){face.style.setProperty('--look-x','0px');face.style.setProperty('--look-y','0px');}}, {passive:true});
 document.addEventListener('error',e=>{

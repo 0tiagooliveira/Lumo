@@ -37,5 +37,5 @@ test('critical CSS stays synchronized and responsive',()=>{
 });
 test('unverified fiscal source persists as internal metadata',()=>{
  assert.ok(html.includes("source:'QR / chave fiscal (não verificado)'"));
- assert.ok(html.includes('<div class="eyebrow">Nota fiscal</div>'));
+ assert.ok(html.includes('Aguardando produtos'));
 });

@@ -134,3 +134,9 @@ body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
 .lumo-conflict{background:#fff4e9;border:1px solid #f0bc8c;border-radius:15px;padding:12px;margin:10px 0}.lumo-conflict strong{font-size:13px}.lumo-conflict p{font-size:12px!important;margin:6px 0!important}.lumo-conflict .lumo-conflict-actions{display:flex;gap:6px}.lumo-conflict button{font-size:12px;border:1px solid #dfb28d;background:#fff}.lumo-conflict button[data-cloud-choice="remote"]{background:#fdfbf8}.lumo-conflict button[data-cloud-choice="local"]{background:#1e1b17;color:#fff}
 
 .lumo-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+.lumo-cloud-panel [hidden]{display:none!important}
+.lumo-cloud-panel .lumo-cloud-primary{background:var(--accent);color:var(--accent-ink,#201c19)}
+body[data-theme=dark] .lumo-cloud-panel{background:var(--surface);color:var(--ink);border-color:var(--border)}
+body[data-theme=dark] .lumo-cloud-panel p{color:var(--ink2)}
+body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud-secondary,.lumo-panel-top button){background:var(--soft);color:var(--ink);border-color:var(--border)}

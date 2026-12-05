@@ -11,7 +11,7 @@ export function attachCloudSync({legacy,account,session,status,panel}){
  let running=false,debounce=null,interval=null,stopped=false;
  // An empty successful RLS query can mean a list was revoked or archived.
  // Never interpret this as a remote deletion or a completed sync.
- let inaccessibleRemoteLists=new Set();
+ let inaccessibleRemoteLists=new Set(),ownersByList=new Map(),creatingInvite=false;
  const $=id=>document.getElementById(id);
  const notice=$('lumo-cloud-warning');
  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(cloud))}catch{message('Não foi possível guardar o estado da sincronização. Interrompa e exporte seu backup.');throw Error('Armazenamento local indisponível.')}};
@@ -37,10 +37,13 @@ export function attachCloudSync({legacy,account,session,status,panel}){
   $('lumo-cloud-current').textContent=list?`Lista atual: ${list.name}`:'Abra uma lista para conectá-la ao casal.';
   const connected=!!id&&!!mapped(id);
   $('lumo-cloud-activate').hidden=!list||connected;
-  $('lumo-cloud-create-invite').hidden=!connected;
-  $('lumo-cloud-create-invite').disabled=!navigator.onLine;
+  const owner=ownersByList.get(mapped(id)),canInvite=connected&&owner===account;
+  $('lumo-cloud-create-invite').hidden=!canInvite;
+  $('lumo-cloud-create-invite').disabled=!navigator.onLine||!canInvite||creatingInvite;
   if(connected&&inaccessibleRemoteLists.has(mapped(id)))$('lumo-cloud-desc').textContent='O acesso a esta lista na nuvem está indisponível. Seus itens locais foram preservados. Verifique se o convite ou a permissão foi revogado antes de tentar novamente.';
-  else if(connected)$('lumo-cloud-desc').textContent='Esta lista tem sincronização de itens e quantidades no Supabase. Fotos, documentos fiscais e histórico permanecem locais nesta etapa.';
+  else if(connected)$('lumo-cloud-desc').textContent=owner&&owner!==account
+   ?'Você participa desta lista. Peça à pessoa dona da lista para criar um novo convite.'
+   :'Itens e quantidades desta lista são sincronizados. Fotos, notas fiscais e compras ficam no aparelho.';
   else $('lumo-cloud-desc').textContent='Escolha uma lista e confirme para compartilhar apenas seus itens. Não enviaremos notas fiscais, fotos ou histórico.';
   const n=cloud.pending.length,c=cloud.conflicts.length;
   const conflictText=c?`${c} conflito(s) exigem revisão. Suas alterações não foram descartadas.`:'';
@@ -200,6 +203,7 @@ export function attachCloudSync({legacy,account,session,status,panel}){
   try{
    await legacy.waitForLocalSave?.();
    const rows=await listRows();
+   ownersByList=new Map(rows.map(row=>[row.id,row.owner_id]));
    const visible=new Set(rows.map(row=>row.id));
    inaccessibleRemoteLists=new Set(Object.values(cloud.lists).filter(id=>!visible.has(id)));
    await mergeRemoteLists(rows);
@@ -225,18 +229,26 @@ export function attachCloudSync({legacy,account,session,status,panel}){
    const rid=UUID.test(current.id)?current.id:crypto.randomUUID();
    const confirmed=await rpc('lumo_ensure_list',{p_list:rid,p_title:current.name});
    if(confirmed!==rid)throw Error('O servidor devolveu uma identificação de lista inesperada.');
+   ownersByList.set(rid,account);
    cloud.lists[current.id]=rid;cloud.titles[rid]={title:current.name,revision:0};persist();await syncOnce();message('Lista conectada. Os itens serão enviados com confirmação do servidor.');report();
   }catch(err){message(`Não foi possível conectar a lista: ${err.message}`)}
  }
  async function createInvite(){
   const current=getList();const id=cloudIdForList(current?.id);
   if(!id){message('Conecte a lista antes de convidar outra pessoa.');return;}
+  if(ownersByList.get(id)!==account){message('Peça à pessoa dona da lista para criar o convite.');return;}
+  if(creatingInvite)return;
+  creatingInvite=true;refreshPanel();
   try{
    const token=await rpc('lumo_create_invite',{p_list:id,p_role:'editor'});
    const link=`${location.origin}${location.pathname}#invite=${token}`;
    if(navigator.share){try{await navigator.share({title:'Convite Lumo',text:'Vamos fazer compras juntos?',url:link});message('Convite compartilhado. Ele expira em 24 horas.');return;}catch{}}
    await navigator.clipboard.writeText(link);message('Convite de uso único copiado. Compartilhe com a outra conta Google.');
-  }catch(err){message(`Não foi possível criar convite: ${err.message}`)}
+  }catch(err){
+   if(String(err?.message).includes('OWNER_REQUIRED')){
+    ownersByList.delete(id);message('Apenas a pessoa dona desta lista pode criar um convite.');refreshPanel();
+   }else message('O convite não pôde ser criado. Confira a conexão e tente novamente.');
+  }finally{creatingInvite=false;refreshPanel();}
  }
  async function resolveConflict(index,choice){
   const conflict=cloud.conflicts[index];if(!conflict?.server||!conflict.localItemId)return;

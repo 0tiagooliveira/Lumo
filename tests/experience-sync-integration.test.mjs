@@ -83,6 +83,10 @@ test('dois celulares: compartilhar, propagar atualização, offline e conflito s
  const b=setup(B,db,[],[]);await sleep(25);
  b.doc.get('lumo-invite-input').value=db.clipboard;b.doc.get('lumo-cloud-redeem').fire();await sleep(110);
  assert.equal(b.state.lists.length,1,'Invited user B sees list');assert.equal(b.state.items.length,1,'Invited user B sees item');
+ assert.equal(b.doc.get('lumo-cloud-create-invite').hidden,true,'Only the owner sees invite creation');
+ b.doc.get('lumo-cloud-create-invite').fire();
+ assert.match(b.doc.get('lumo-cloud-warning').textContent,/dona da lista/);
+
  b.state.items[0].qty=2;await b.sync.syncOnce();assert.equal(db.items.get(ITEM).quantity,2,'B updated to 2');
  // Durable local draft remains local without connectivity.
  navigator.onLine=false;b.state.items[0].qty=3;await b.sync.syncOnce();
