@@ -867,8 +867,12 @@ h1,h2,h3,h4,.display,.page-title,.hero h1,.onboard h1{font-weight:650!important;
 .history-product .history-transactions:not([open])>summary>svg{transform:none}
 
 #lumo-page-loading{display:none}
-html.lumo-restoring #lumo-page-loading{display:block}
-html.lumo-restoring #lumo-identity-gate,html.lumo-restoring #app{display:none!important}
+html.lumo-restoring body:not(.lumo-authenticated) #lumo-page-loading{display:block}
+html.lumo-restoring body:not(.lumo-authenticated) :is(#lumo-identity-gate,#app){display:none!important}
+.lumo-restoring-error{display:none}
+html.lumo-restore-delayed .lumo-restoring-error{display:block}
+html.lumo-restore-delayed :is(.lumo-loading-frame,.lumo-loading-nav,.lumo-loading-announcement){display:none}
+.lumo-restoring-error{width:min(calc(100% - 32px),480px);margin:40px auto;padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
 .lumo-loading-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lumo-loading-frame{max-width:660px;margin:0 auto;padding:20px 16px 100px}
 .lumo-loading-frame header{display:flex;gap:12px;align-items:center;margin-bottom:24px}
@@ -1042,6 +1046,13 @@ body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud
   if(!hasSession&&!new URLSearchParams(location.search).has('code'))return;
   const root=document.documentElement;
   root.classList.add('lumo-restoring');
+  const timer=setTimeout(()=>{
+   if(root.classList.contains('lumo-restoring'))root.classList.add('lumo-restore-delayed');
+  },10000);
+  window.addEventListener('lumo:legacy-loaded',()=>{
+   clearTimeout(timer);
+   root.classList.remove('lumo-restoring','lumo-restore-delayed');
+  },{once:true});
   window.addEventListener('error',event=>{
    if(event.target?.tagName==='SCRIPT'&&event.target.getAttribute('src')==='./experience-auth.mjs'){
     root.classList.remove('lumo-restoring');
@@ -1055,6 +1066,10 @@ body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud
 })();
 </script></head><body><div id="lumo-page-loading" role="status">
  <span class="lumo-loading-announcement">Carregando sua página</span>
+ <section class="lumo-restoring-error">
+  <h1>O Lumo demorou para abrir</h1><p>Recarregue para tentar novamente.</p>
+  <button type="button" class="btn btn-primary mt-14" onclick="location.reload()">Tentar novamente</button>
+ </section>
  <div class="lumo-loading-frame" aria-hidden="true">
   <header><i></i><b></b><i></i></header>
   <div class="lumo-loading-title"></div>

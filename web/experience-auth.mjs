@@ -20,7 +20,7 @@ const authHeaders=(bearer)=>({'apikey':SUPABASE_KEY,'Content-Type':'application/
 
 async function refresh(current){
  if(!current?.refresh_token)throw new Error('Sessão inválida.');
- const response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:current.refresh_token}),cache:'no-store'});
+ const response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:current.refresh_token}),cache:'no-store',signal:AbortSignal.timeout(6500)});
  if(!response.ok)throw new Error('Sua sessão expirou. Entre novamente com Google.');
  const updated=await response.json();
  if(!updated?.user?.id||updated.user.id!==current.user?.id||!updated.access_token||!updated.refresh_token)throw Error('Conta inválida após atualização.');
@@ -29,8 +29,8 @@ async function refresh(current){
 async function validate(current){
  if(!current?.access_token||!current.user?.id)return null;
  try{
-  let response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:authHeaders(current.access_token),cache:'no-store'});
-  if(response.status===401){current=await refresh(current);response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:authHeaders(current.access_token),cache:'no-store'});}
+  let response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:authHeaders(current.access_token),cache:'no-store',signal:AbortSignal.timeout(6500)});
+  if(response.status===401){current=await refresh(current);response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:authHeaders(current.access_token),cache:'no-store',signal:AbortSignal.timeout(6500)});}
   if(!response.ok)throw new Error('Não foi possível validar sua conta.');
   const user=await response.json();
   if(!user?.id||user.id!==current.user.id)throw new Error('A conta retornada não corresponde à sessão deste aparelho.');
@@ -116,7 +116,7 @@ async function init(){
   },{once:true});
   window.dispatchEvent(new Event('lumo:auth-ready'));
  }catch(err){
-  finishRestoring();store(null);setGateMessage((err?.message||'Não foi possível validar o login.')+' Tente novamente.');googleButton.hidden=false;
+  finishRestoring();if(!(err instanceof TypeError)&&err?.name!=='TimeoutError')store(null);setGateMessage((err?.name==='TimeoutError'?'A conexão demorou para responder.':err?.message||'Não foi possível validar o login.')+' Tente novamente.');googleButton.hidden=false;
  }
 }
 await init();
