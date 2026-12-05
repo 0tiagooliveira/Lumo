@@ -850,15 +850,21 @@ h1,h2,h3,h4,.display,.page-title,.hero h1,.onboard h1{font-weight:650!important;
 .market-sector h3{display:flex;align-items:center;gap:7px;font-size:14px;margin:0 0 7px}
 .market-sector h3 span{font-size:12px;font-weight:500;color:var(--muted)}
 
-.history-chart{margin:0 14px 12px;padding:12px;background:var(--soft);border-radius:13px}
-.history-chart figcaption{font-size:13px;font-weight:650;margin-bottom:8px}
-.history-chart-grid{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 7px;align-items:stretch}
-.history-chart-grid canvas{width:100%;height:94px;display:block}
-.history-chart-scale{display:flex;flex-direction:column;justify-content:space-between;padding:3px 0;color:var(--muted);font-size:11px}
-.history-chart-scale:has(span:only-child){justify-content:center}
-.history-chart-dates{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-.history-chart-selection{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;font-size:12px;margin-top:10px;color:var(--muted)}
-.history-chart-selection select{min-width:0;width:100%;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+
+.history-chart-detail{padding:0 13px 12px}
+.history-chart{margin:0;padding:14px 13px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.history-chart-caption{display:grid;gap:2px;margin-bottom:8px}
+.history-chart-caption strong{font-size:clamp(24px,6vw,31px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.history-chart-caption small,.history-chart-caption [data-chart-detail]{font-size:12px;color:var(--muted)}
+.history-chart-plot{position:relative}
+.history-chart-plot canvas{width:100%;height:118px;display:block}
+.history-chart-plot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:crosshair;touch-action:pan-y}
+.history-chart-plot:focus-within{outline:2px solid var(--accent);outline-offset:3px;border-radius:7px}
+.history-chart-dates{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-top:4px}
+.history-transactions>summary{justify-content:space-between;font-size:12px;color:var(--ink2);padding:11px 4px 3px}
+.history-transactions .history-price-rows{padding:5px 4px 0}
+.history-product[open]>summary>svg,.history-transactions[open]>summary>svg{transform:rotate(90deg)}
+.history-product .history-transactions:not([open])>summary>svg{transform:none}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -2141,53 +2147,73 @@ function historicalPriceSeries({includeSingle=false}={}){
  return [...series.values()].filter(row=>includeSingle||row.prices.length>1);
 }
 function priceHistoryChart(prices,unit){
- const records=prices.slice().reverse();
- const dates=records.map(row=>fmtDate(row.date));
- const cents=records.map(row=>row.cents);
- const low=cents.reduce((a,b)=>Math.min(a,b)),high=cents.reduce((a,b)=>Math.max(a,b));
- return `<figure class="history-chart" data-price-chart="${esc(JSON.stringify(cents))}">
-  <figcaption>Evolução do preço por ${esc(unit)}</figcaption>
-  <div class="history-chart-grid">
-   <div class="history-chart-scale" aria-hidden="true">${low===high?`<span>${money(low)}</span>`:`<span>${money(high)}</span><span>${money(low)}</span>`}</div>
-   <canvas width="480" height="132" aria-hidden="true"></canvas>
-   <div class="history-chart-dates"><span>${esc(dates[0])}</span><span>${esc(dates.at(-1))}</span></div>
+ const records=prices.slice().reverse().map(row=>[row.cents,fmtDate(row.date),row.store]);
+ const last=records.at(-1);
+ return `<figure class="history-chart" data-price-chart="${esc(JSON.stringify(records))}">
+  <figcaption class="history-chart-caption">
+   <span><strong data-chart-value>${money(last[0])}</strong><small> / ${esc(unit)}</small></span>
+   <span data-chart-detail aria-live="polite">${esc(last[1])} · ${esc(last[2])}</span>
+  </figcaption>
+  <div class="history-chart-plot">
+   <canvas width="640" height="240" aria-hidden="true"></canvas>
+   <input type="range" min="0" max="${records.length-1}" value="${records.length-1}" data-chart-purchase
+    aria-label="Selecionar compra no gráfico" aria-valuetext="${esc(last[1]+' · '+money(last[0])+' · '+last[2])}">
   </div>
-  <label class="history-chart-selection">Compra
-   <select data-chart-purchase aria-label="Compra exibida no gráfico">
-    ${records.map((row,index)=>`<option value="${index}" ${index===records.length-1?'selected':''}>${esc(dates[index])} · ${money(row.cents)} · ${esc(row.store)}</option>`).join('')}
-   </select>
-  </label>
+  <div class="history-chart-dates"><span>${esc(records[0][1])}</span><span>${esc(last[1])}</span></div>
  </figure>`;
 }
 function drawPriceHistoryChart(figure){
  const canvas=figure?.querySelector('canvas'),ctx=canvas?.getContext('2d');
  if(!ctx)return;
- const cents=JSON.parse(figure.dataset.priceChart);
- const selected=Number(figure.querySelector('select').value);
+ const records=JSON.parse(figure.dataset.priceChart);
+ const control=figure.querySelector('[data-chart-purchase]'),index=Number(control.value);
+ const [price,date,store]=records[index];
+ const detail=date+' · '+store;
+ figure.querySelector('[data-chart-value]').textContent=money(price);
+ figure.querySelector('[data-chart-detail]').textContent=detail;
+ control.setAttribute('aria-valuetext',money(price)+' · '+detail);
+ const cents=records.map(row=>row[0]);
  const low=cents.reduce((a,b)=>Math.min(a,b)),high=cents.reduce((a,b)=>Math.max(a,b));
- const {width,height}=canvas, inset=10;
+ const {width,height}=canvas, inset=16;
  const points=cents.map((value,i)=>[
-  inset+i*(width-2*inset)/Math.max(1,cents.length-1),
-  low===high?height/2:height-inset-(value-low)*(height-2*inset)/(high-low)
+  inset+i*(width-2*inset)/(cents.length-1),
+  low===high?height/2:height*.8-(value-low)*height*.6/(high-low)
  ]);
- const style=getComputedStyle(figure),accent=style.getPropertyValue('--accent').trim()||'#245de0';
+ const [x,y]=points[index];
+ const style=getComputedStyle(figure);
+ const accent=style.getPropertyValue('--accent').trim()||'#245de0';
+ const surface=style.getPropertyValue('--surface').trim()||'#fff';
  ctx.clearRect(0,0,width,height);
+ ctx.lineWidth=1.5;
  ctx.strokeStyle=style.getPropertyValue('--border').trim()||'#dedede';
- for(const y of [inset,height/2,height-inset]){
-  ctx.beginPath();ctx.moveTo(inset,y);ctx.lineTo(width-inset,y);ctx.stroke();
+ ctx.setLineDash([5,7]);
+ for(const guide of [height*.2,height*.5,height*.8]){
+  ctx.beginPath();ctx.moveTo(inset,guide);ctx.lineTo(width-inset,guide);ctx.stroke();
  }
- ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';
- ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
- points.forEach(([x,y],i)=>{
-  ctx.beginPath();ctx.arc(x,y,i===selected?7:4,0,2*Math.PI);
-  ctx.fillStyle=i===selected?accent:style.getPropertyValue('--surface').trim()||'#fff';ctx.fill();
-  ctx.lineWidth=2;ctx.stroke();
- });
+ ctx.setLineDash([]);
+ const shade=ctx.createLinearGradient(0,0,0,height);
+ shade.addColorStop(0,accent);
+ shade.addColorStop(1,surface);
+ ctx.beginPath();points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+ ctx.lineTo(width-inset,height);ctx.lineTo(inset,height);ctx.closePath();
+ ctx.globalAlpha=.12;ctx.fillStyle=shade;ctx.fill();ctx.globalAlpha=1;
+ ctx.strokeStyle=accent;
+ ctx.globalAlpha=.3;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke();ctx.globalAlpha=1;
+ ctx.lineWidth=4;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.stroke();
+ if(points.length<=12){
+  ctx.fillStyle=accent;
+  points.forEach(([px,py],i)=>{
+   if(i===index)return;
+   ctx.beginPath();ctx.arc(px,py,3.5,0,2*Math.PI);ctx.fill();
+  });
+ }
+ ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fillStyle=surface;ctx.fill();ctx.stroke();
 }
 document.addEventListener('toggle',event=>{
  if(event.target.matches?.('.history-product[open]'))drawPriceHistoryChart(event.target.querySelector('[data-price-chart]'));
 },true);
-document.addEventListener('change',event=>{
+document.addEventListener('input',event=>{
  if(event.target.matches?.('[data-chart-purchase]'))drawPriceHistoryChart(event.target.closest('[data-price-chart]'));
 });
 function priceHistoryPanel(){
@@ -2200,12 +2226,12 @@ function priceHistoryPanel(){
   const direction=delta>0?'up':delta<0?'down':'flat';
   const trend=delta===0?'Mesmo preço':(delta>0?'Subiu ':'Caiu ')+percent.format(Math.abs(delta)/previous.cents);
   const photo=fiscalDisplayPhoto(item);
-  return `<details class="history-product"><summary>
+  return `<details class="history-product" name="lumo-price-product"><summary>
     <span class="item-icon">${listProductArtwork(item,photo.src,['family','category'].includes(photo.kind))}</span>
-    <span class="history-entry-info"><strong>${esc(item.name)}</strong><small>${prices.length} compras · anterior ${money(previous.cents)}${['family','category'].includes(photo.kind)?' · Foto de referência':''}</small></span>
+    <span class="history-entry-info"><strong>${esc(item.name)}</strong><small>${prices.length} compras${['family','category'].includes(photo.kind)?' · Foto de referência':''}</small></span>
     <span class="history-price-now"><strong>${money(latest.cents)}/${esc(item.unit)}</strong><small class="history-trend ${direction}">${trend}</small></span>
     ${icon('chevron',16)}
-   </summary>${priceHistoryChart(prices,item.unit)}<ul class="history-price-rows">${prices.map(price=>`<li><span>${esc(fmtDate(price.date))} · ${esc(price.store)}</span><strong>${money(price.cents)}/${esc(item.unit)}</strong></li>`).join('')}</ul></details>`;
+   </summary><div class="history-chart-detail">${priceHistoryChart(prices,item.unit)}<details class="history-transactions"><summary>Ver compras (${prices.length}) ${icon('chevron',14)}</summary><ul class="history-price-rows">${prices.map(price=>`<li><span>${esc(fmtDate(price.date))} · ${esc(price.store)}</span><strong>${money(price.cents)}/${esc(item.unit)}</strong></li>`).join('')}</ul></details></div></details>`;
  }).join('')}</div>`;
 }
 let historySection='purchases';
