@@ -1464,7 +1464,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script src="./catalog/packshots.js?v=20261205-3"></script><script>
+</script><script src="./catalog/packshots.js?v=20261205-4"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -1954,7 +1954,7 @@ function purchaseScreen(){const l=activeList();if(!l)return `${header()}<div cla
  <button type="button" class="btn btn-outline btn-sm mt-14" data-action="fiscal-review-choose" data-list-id="${esc(l.id)}">Conferir com uma nota</button><input type="file" hidden id="file-photo-links" accept=".json,application/json"><div class="purchase-progress"><div class="purchase-progress-row"><span>SEU CARRINHO GANHANDO FORMA</span><strong>${progress}%</strong></div><div class="purchase-track" role="progressbar" aria-label="Progresso da compra" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div class="purchase-fill" style="--progress:${progress}%"></div></div></div><div class="summary-strip mt-24"><div class="metric"><strong>${money(C.listTotal(bought))}</strong><span>No carrinho</span></div><div class="metric"><strong>${money(C.listTotal(pending))}</strong><span>Pendente</span></div><div class="metric"><strong>${bought.length}/${items.length}</strong><span>Comprados</span></div></div><div class="row wrap mt-14"><button class="btn btn-primary btn-sm" data-action="scan-product">${icon('scan')} Ler produto</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="list" data-list-id="${l.id}">${icon('plus')} Adicionar itens</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="note">${icon('receipt')} Ler nota</button><button class="btn btn-soft btn-sm" data-action="catalog-browse">${icon('search',17)} Catálogo</button></div>${pending.length?`<h3 class="item-group-title">FALTAM ${pending.length} PRODUTOS</h3>${renderItems(pending,'purchase')}`:''}${bought.length?`<h3 class="item-group-title">NO CARRINHO</h3>${renderItems(bought,'purchase')}`:''}${rest.length?`<h3 class="item-group-title">NÃO ENCONTRADOS OU PARA DEPOIS</h3>${renderItems(rest,'purchase')}`:''}${!items.length?`<div class="empty">${mascot('')}<h2>Nada na lista ainda</h2><p>Você pode incluir itens, escanear o EAN ou colar uma lista pronta.</p><button class="btn btn-primary" data-action="nav" data-to="list" data-list-id="${l.id}">Adicionar produtos</button></div>`:''}<div class="floating-summary"><div><small>Total já colocado no carrinho</small><strong style="font-size:21px;display:block">${money(C.listTotal(bought))}</strong></div><button class="btn btn-primary btn-sm" data-action="finish-shopping" ${!bought.length?'disabled':''}>Concluir ${icon('forward',17)}</button></div>`;}
 function historyCard(p){return `<div class="history-card" data-action="purchase-detail" data-id="${p.id}" tabindex="0" role="button"><div class="row spread"><div class="row">${mascot('history-mascot')}<div><div class="eyebrow" style="color:#BDB5AB">COMPRA REGISTRADA</div><h3>${esc(p.store||'Compra')}</h3><p>${fmtDate(p.date)} • ${p.items.length} itens</p></div></div>${icon('chevron')}</div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${esc(p.payment||'Sem pagamento informado')}</span>${p.receiptId?`<span class="status-chip">Com nota</span>`:''}</div></div>`;}
 function historyScreen(){let arr=state.purchases.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.createdAt.localeCompare(a.createdAt));return `${header()}<div class="row spread"><div><h1 class="page-title">Histórico</h1><p class="subhead">Comprovantes e compras em um só lugar.</p></div><button class="icon-btn on" data-action="nav" data-to="note" aria-label="Importar nota fiscal">${icon('plus')}</button></div><div class="summary-strip mt-24"><div class="metric"><strong>${state.purchases.length}</strong><span>Compras</span></div><div class="metric"><strong>${state.purchases.reduce((v,p)=>v+p.items.length,0)}</strong><span>Itens</span></div><div class="metric"><strong>${money(state.purchases.reduce((v,p)=>v+(p.totalCents||0),0))}</strong><span>Total histórico</span></div></div><div class="section-head"><h2>Compras registradas</h2></div>${arr.length?arr.map(historyCard).join(''):`<div class="empty">${mascot('')}<h2>Histórico esperando você</h2><p>Finalize uma compra ou importe uma nota fiscal em XML para começar.</p><button class="btn btn-primary" data-action="nav" data-to="note">Importar nota</button></div>`}`;}
-function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p);const missingPhotoCount=products.filter(item=>!listProductPhoto(item)).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><div class="eyebrow">COMPRA ARQUIVADA</div><h1 class="page-title">Compra guardada!</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-card"><div class="row spread"><div class="row">${mascot('')}<div><h3>${esc(p.store)}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens sem foto (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}">${listProductArtwork(i)}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${i.fiscalProductMatch?.reference?'<small>Foto de referência do catálogo</small>':''}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
+function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p).map(i=>({...i,displayPhoto:fiscalDisplayPhoto(i,Boolean(p.receiptId))}));const missingPhotoCount=products.filter(i=>!i.displayPhoto.src||i.displayPhoto.kind==='family').length;const photoCount=products.filter(i=>i.displayPhoto.src).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><div class="eyebrow">COMPRA ARQUIVADA</div><h1 class="page-title">Compra guardada!</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-card"><div class="row spread"><div class="row">${mascot('')}<div><h3>${esc(p.store)}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-total mt-14">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens a confirmar (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${p.receiptId?`<p class="small muted mb-14">${photoCount} de ${products.length} itens com foto${missingPhotoCount?' · '+missingPhotoCount+' a confirmar':''}</p>`:''}${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,i.displayPhoto.kind==='family')}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${fiscalPhotoLabel(i.displayPhoto)}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
 function noteScreen(){
  return `${header()}<h1 class="page-title">Notas fiscais</h1>
  <div class="fiscal-import-guide">
@@ -2020,7 +2020,7 @@ function imageFromCatalog(entry){
  const raw=String(entry?.imageUrl||entry?.image_front_small_url||'');if(!raw)return '';
  try {
   const url=new URL(raw,location.href);
-  const local=url.origin===location.origin&&/^\/catalog\/fotos\/(?:\d{13}\.(?:webp|jpg|png)|banana-caturra\.jpg|mostarda-soeto-1kg\.webp)$/.test(url.pathname);
+  const local=url.origin===location.origin&&/^\/catalog\/fotos\/(?:\d{13}\.(?:webp|jpg|png)|banana-caturra\.jpg|mostarda-soeto-1kg\.webp|referencia-[a-z0-9-]{1,45}\.webp)$/.test(url.pathname);
   if(local)return failedProductImageUrls.has(url.href)?'':url.href;
   const domains=['edge.osuper.com.br','osuper-ecommerce-condor.s3.sa-east-1.amazonaws.com','osuper-product-vault.s3.sa-east-1.amazonaws.com','muffatosupermercados.vtexassets.com','images.openfoodfacts.org','images.openbeautyfacts.org','images.openproductsfacts.org'];if(url.protocol!=='https:'||!domains.includes(url.hostname)||failedProductImageUrls.has(url.href))return '';return url.href;}catch{return '';}
 }
@@ -2071,10 +2071,13 @@ function pumpPhotoLookups(){
      if(el)el.innerHTML=listProductArtwork(item);
     }
     if(image)for(const slot of document.querySelectorAll('[data-fiscal-photo-code]')){
-     if(slot.dataset.fiscalPhotoCode!==code||slot.querySelector('img'))continue;
+     if(slot.dataset.fiscalPhotoCode!==code||(slot.querySelector('img')&&slot.dataset.fiscalPhotoKind!=='family'))continue;
      slot.innerHTML=listProductArtwork({barcode:code,name:slot.dataset.fiscalPhotoName});
+     if(!slot.querySelector('img'))continue;
+     slot.dataset.fiscalPhotoKind='exact';
+     slot.parentElement.querySelector('[data-fiscal-photo-label]')?.remove();
      const row=slot.closest('[data-no-photo]');
-     if(row&&slot.querySelector('img'))row.dataset.noPhoto='false';
+     if(row)row.dataset.noPhoto='false';
     }
    }else if(result.status==='not_found'){
     state.catalogLookups[code]=result;save();
@@ -2112,11 +2115,50 @@ function listProductPhoto(item){
  ));
  return imageFromCatalog(produce);
 }
-function listProductArtwork(item){
- const src=listProductPhoto(item);
- return src?`<img class="item-photo" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image data-fallback-emoji="${esc(itemEmoji(item))}" src="${esc(src)}" width="43" height="43" alt="Foto de ${esc(item.name)}">`:`<span aria-hidden="true">${itemEmoji(item)}</span>`;
+function listProductArtwork(item,src=listProductPhoto(item),isFamilyPhoto=false){
+ return src?`<img class="item-photo" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image data-fallback-emoji="${esc(itemEmoji(item))}" src="${esc(src)}" width="43" height="43" alt="${isFamilyPhoto?'Foto ilustrativa da linha':'Foto de '+esc(item.name)}">`:`<span aria-hidden="true">${itemEmoji(item)}</span>`;
 }
 
+// Family photographs illustrate a real package without asserting the item's variant.
+const FISCAL_FAMILY_PHOTOS=Object.freeze([
+ {label:/^cogumel(?:o|os)? atalaia 100 ?g$/,file:'7898002571238.webp',source:'https://www.pequenomundoparceiro.com.br/pequeno-mundo/produto/m/cogumelo-champignon-atalaia-100g-inteiro-17045'},
+ {label:/^(?:toa u prat care|toalha umedecida (?:pratic|pratc) care)(?: un)?$/,file:'referencia-pratic-care.webp',source:'https://www.supermuffato.com.br/toalha-umedecidas-pratic-care-baby-com-50-1-un-315622-/p'},
+ {label:/^(?:bisc|biscoito|biscotti) papapa 60 ?g$/,file:'referencia-papapa.webp',source:'https://loja.papapa.com.br/biscoito-infantil-biscotti'},
+ {label:/^(?:bisc|biscoito) ninfa 500 ?g$/,file:'referencia-ninfa.webp',source:'https://ninfa.com.br/produto/biscoito-rosca-de-leite-12x500-g/'},
+ {label:/^kit heinz(?: un)?$/,file:'referencia-heinz.webp',source:'https://www.martinsatacado.com.br/produto/kit-heinz-ketchup-397g-maionese-215g-mostarda-255g-martins_4900409'},
+ {label:/^(?:deso r|desodorante roll on) francis 50 ?ml$/,file:'referencia-francis.webp',source:'https://www.martinsatacado.com.br/produto/desodorante-francis-roll-on-branco-50ml-martins_207206'},
+ {label:/^ovos? mantiqueira(?: un)?$/,file:'referencia-mantiqueira.webp',source:'https://www.savegnago.com.br/ovo-branco-mantiqueira-jumbo-com-10-unidades/p'},
+ {label:/^pao panutri(?:r)? 450 ?g$/,file:'7898904874000.webp',source:'https://www.supermuffato.com.br/pao-panutri-de-leite-450g-234323/p'},
+ {label:/^acucar caravelas 1 ?kg$/,file:'7896894900013.webp',source:'https://www.acucarcaravelas.com.br/produto/acucar-refinado'},
+ {label:/^sassami cancao 1 ?kg$/,file:'7898208483854.webp',source:'https://cancaoalimentos.com.br/produto/8/filezinho-sassami-iqf-cancao'},
+ {label:/^uva agrivale (?:cb )?500 ?g$/,file:'7898938321235.webp',source:'https://www.supermuffato.com.br/uva-agrivale-arra-15-duvale-500-g-248826/p'},
+ {label:/^alho hoshina 400 ?g$/,file:'7897159000653.webp',source:'https://www.condor.com.br/produtos/7576092/alho-hoshina-400g-descascado'},
+ {label:/^formula inf(?:antil)? 1[ ,.]+6 ?kg$/,file:'7891000282236.webp',detail:'etapa e peso a confirmar',source:'https://www.supermuffato.com.br/formula-infantil-ninho-fases-1--800g---20--de-desconto-na-2%C2%AA-lata-258579/p'},
+ {label:/^refresc(?:o)? clight 8 ?g$/,file:'7622210696441.webp',source:'https://www.supermuffato.com.br/refresco-em-po-morango-zero-acucar-clight-pacote-8g/p'},
+ {label:/^temp(?:ero)? kinino 30 ?g$/,file:'7897005104276.webp',detail:'embalagem de 20 g no catálogo',source:'https://www.supermuffato.com.br/temp-po-kinino-cebola-floc-desidrat-20g-268243/p'},
+ {label:/^paprica kinino 20 ?g$/,file:'7897005104535.webp',source:'https://www.kinino.com.br/produto/paprica-defumada-20g/'},
+ {label:/^kit skala sh cond(?: un)?$/,file:'referencia-skala-kit.webp',source:'https://www.anossadrogaria.com.br/kit-shampoo---condicionador-skala-expert--maiscachos-325ml/p'},
+ {label:/^kit sab palmolive(?: un)?$/,file:'referencia-palmolive.webp',source:'https://www.supermuffato.com.br/kit-palmolive-sabonete-com-6-85g-leve---pague---argila-e-eucalipto/p'},
+ {label:/^cr(?:eme)? skala 1 ?kg$/,file:'7897042019328.webp',source:'https://www.supermuffato.com.br/creme-de-tratamento-skala-morango-1kg-315278/p'},
+ {label:/^cha (?:mate )?81 40 ?g$/,file:'referencia-cha-81.webp',source:'https://ervamate81.com.br/cha-mate-natural-40g'},
+ {label:/^bombons nestle(?: un)?$/,file:'7891000457467.jpg',source:'https://www.supermuffato.com.br/bombom-nestle-especialidades-220g-320151/p'},
+ {label:/^pao panutri(?:r)? 400 ?g$/,file:'7898904874000.webp',detail:'embalagem de 450 g no catálogo',source:'https://www.supermuffato.com.br/pao-panutri-de-leite-450g-234323/p'},
+ {label:/^pao panutri(?:r)? 500 ?g$/,file:'referencia-panutrir-500.webp',source:'https://mercado.carrefour.com.br/pao-de-forma-integral-12-graos-panutrir-pacote-de-500g-5539943/p'},
+ {label:/^bombom(?:s)? garoto(?: un)?$/,file:'referencia-garoto.webp',source:'https://www.supermuffato.com.br/bombom-garoto-sortido-caixa-220g-320181/p'}
+]);
+function fiscalDisplayPhoto(item,allowFamily=true){
+ const src=listProductPhoto(item);
+ if(src)return {src,kind:item.fiscalProductMatch?.reference?'catalog':'exact'};
+ const label=C.normalize(item.originalName||item.name);
+ const reference=allowFamily?FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label)):null;
+ const familySrc=reference?imageFromCatalog({imageUrl:'./catalog/fotos/'+reference.file}):'';
+ return {src:familySrc,kind:familySrc?'family':'',detail:reference?.detail};
+}
+function fiscalPhotoLabel({kind,detail}){
+ if(kind==='family')return `<small data-fiscal-photo-label>Foto de referência · ${esc(detail||'variante a confirmar')}</small>`;
+ if(kind==='catalog')return '<small data-fiscal-photo-label>Foto de referência do catálogo</small>';
+ return '';
+}
 function browseResults(q='',mid=''){
  const found=Cat.browseCatalog(q,mid,state.marketProducts,70);
  if(!found.length)return `<div class="card"><p class="muted">Nenhuma referência local encontrada. Você pode pesquisar também a base aberta online, abaixo.</p></div>`;
@@ -2234,7 +2276,7 @@ function fiscalItemPresentation(item,market,entries){
  const product=enrichFiscalItem(item,market,[...(state.marketMappings||[]).filter(x=>x.approved),...entries,...Cat.MUFFATO_REFERENCES]);
  return {...product,original:item.originalName||item.name,
   category:product.category||fiscalCategory(product.name),
-  photo:listProductPhoto(product),barcode:productPhotoCode(product)};
+  displayPhoto:fiscalDisplayPhoto(product),barcode:productPhotoCode(product)};
 }
 function fiscalItems(r,context){
  if(!r.items?.length)return '';
@@ -2245,14 +2287,14 @@ function fiscalItems(r,context){
   if(!groups.has(product.category))groups.set(product.category,[]);
   groups.get(product.category).push({product,index});
  });
- const photoCount=[...groups.values()].flat().filter(row=>row.product.photo).length;
+ const photoCount=[...groups.values()].flat().filter(row=>row.product.displayPhoto.src).length;
  return `<section class="fiscal-items"><div class="section-head"><h2>${r.items.length} produtos</h2><span class="small muted" data-fiscal-count aria-live="polite">${photoCount} com foto</span></div>
  <div class="fiscal-filters"><div><label class="small" for="${id}">Buscar produtos</label><input class="input mt-6" type="search" id="${id}" data-fiscal-filter placeholder="Nome ou código"></div>
  <button class="btn btn-soft btn-sm" type="button" data-action="fiscal-missing-photos" aria-pressed="false">Sem foto</button></div>
  ${[...groups].map(([category,rows])=>`<div class="fiscal-group mt-14" data-fiscal-group><h3>${esc(category)} <small>${rows.length}</small></h3>
- ${rows.map(({product:i,index})=>`<button type="button" class="receipt-line fiscal-product" data-fiscal-item="${esc(C.normalize([i.name,i.original,i.sku,i.barcode].filter(Boolean).join(' ')))}" data-no-photo="${!i.photo}" data-action="receipt-${context}-edit-item" data-index="${index}" data-id="${esc(r.id)}">
- <span class="item-icon" data-fiscal-photo-code="${esc(i.barcode)}" data-fiscal-photo-name="${esc(i.name)}">${i.photo?`<img class="item-photo" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image src="${esc(i.photo)}">`:listProductArtwork({...i,barcode:''})}</span>
- <span class="flex1"><strong>${esc(i.name)}</strong><small>${qtyDisplay(i.qty)} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.sku?' · '+esc(i.sku):''}</small>${i.original&&i.original!==i.name?'<small>Na nota: '+esc(i.original)+'</small>':''}${i.fiscalProductMatch?.reference?'<small>Foto de referência do catálogo</small>':''}</span><b>${money(i.totalCents??C.lineTotal(i))}</b></button>`).join('')}</div>`).join('')}</section>`;
+ ${rows.map(({product:i,index})=>`<button type="button" class="receipt-line fiscal-product" data-fiscal-item="${esc(C.normalize([i.name,i.original,i.sku,i.barcode].filter(Boolean).join(' ')))}" data-no-photo="${!i.displayPhoto.src}" data-action="receipt-${context}-edit-item" data-index="${index}" data-id="${esc(r.id)}">
+ <span class="item-icon" data-fiscal-photo-code="${esc(i.barcode)}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,i.displayPhoto.kind==='family')}</span>
+ <span class="flex1"><strong>${esc(i.name)}</strong><small>${qtyDisplay(i.qty)} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.sku?' · '+esc(i.sku):''}</small>${i.original&&i.original!==i.name?'<small>Na nota: '+esc(i.original)+'</small>':''}${fiscalPhotoLabel(i.displayPhoto)}</span><b>${money(i.totalCents??C.lineTotal(i))}</b></button>`).join('')}</div>`).join('')}</section>`;
 }
 let fiscalReconciler,receiptBarcodeTarget;
 function fiscalComparisonData(data){
@@ -2424,7 +2466,7 @@ case'muffato-manual':{
  if(!item)return '';
  const m=C.findMuffatoMatch(item,state.muffatoMappings);
  return formModal('Vincular produto do Muffato',`<p class="small muted mb-20">Conferir e guardar uma correspondência para futuras notas. O nome fiscal original será preservado.</p><div class="muffato-mini-original"><strong>${esc(item.originalName||item.name)}</strong><small>Código Muffato: ${esc(item.sku||'não informado')}</small></div>${field('Nome comercial confirmado','productName',m?.entry.name||item.name,'text','required maxlength="160"')}${field('Marca','brand',m?.entry.brand||'','text','maxlength="90"')}${field('Peso / apresentação','pack',m?.entry.pack||'','text','placeholder="Ex.: 500 g" maxlength="60"')}${field('EAN/GTIN (opcional)','barcode',item.barcode||m?.entry.barcode||'','text','inputmode="numeric" placeholder="789..."')}${field('Link da página do Super Muffato (opcional)','url',m?.entry.url||'','url','placeholder="https://www.supermuffato.com.br/..."')}`,'Salvar identificação','Voltar','muffato-manual');}
-case'purchase-missing-photos':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Itens sem foto"><div class="row spread"><h2 class="modal-title">Itens sem foto</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><textarea class="input" rows="8" readonly aria-label="Itens e códigos">${esc((d.codes||[]).join('\n'))}</textarea></section></div>`;
+case'purchase-missing-photos':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Itens a confirmar"><div class="row spread"><h2 class="modal-title">Itens a confirmar</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><textarea class="input" rows="8" readonly aria-label="Itens e códigos">${esc((d.codes||[]).join('\n'))}</textarea></section></div>`;
 case'receipt-loading':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Processar nota"><div class="row spread"><h2 class="modal-title">Identificando produtos</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cancelar">×</button></div><p role="status">Organizando nomes, categorias e fotos da nota…</p></section></div>`;
 case'receipt-review':return receiptReviewModal();
 case'scanner':return `<div class="modal-backdrop" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-label="Leitor de câmera"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">${scanContext==='note'?'Ler QR da nota':'Ler código de barras'}</h2><button class="modal-close" data-action="close-modal">×</button></div><div class="scan-frame ${scanContext==='product'?'scan-frame-barcode':''}"><video id="scanner-video" autoplay muted playsinline></video><div id="scanner-fallback" style="width:100%"></div><div class="scan-corners"></div></div><div id="scanner-file-fallback" style="display:none"></div><p id="scanner-status" class="small muted mt-14" role="status">Preparando câmera econômica...</p><div class="scanner-toolbar"><button type="button" class="btn btn-soft btn-sm" data-action="switch-camera">${icon('refresh',16)} Trocar câmera</button><button type="button" class="btn btn-soft btn-sm" data-action="torch-toggle" id="torch-button" hidden>Iluminar</button><button type="button" class="btn btn-soft btn-sm" data-action="retry-scan">Tentar novamente</button><button type="button" class="btn btn-soft btn-sm" data-action="scanner-alt-engine" id="scanner-alt-button">Outro leitor</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-image">${icon('image',16)} Galeria</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-capture">${icon('camera',16)} Foto</button></div><div class="scan-camera-switch" id="scan-camera-switch" hidden><label for="scan-camera-choice">Lente</label><select id="scan-camera-choice" aria-label="Selecionar câmera"></select></div><div class="scan-zoom-control" id="scan-zoom-control" hidden><label for="scan-zoom">Zoom</label><input type="range" id="scan-zoom" min="1" max="2" step="0.1" value="1" aria-label="Zoom da câmera"></div>${scanContext==='product'?`<button type="button" class="btn btn-outline btn-full mt-14" data-action="label-photo">${icon('camera',17)} Ler nome da embalagem (foto)</button>`:''}<div class="small scan-hint">${scanContext==='note'?'Melhore a leitura: aproxime, evite reflexos e não corte os cantos. Se estiver no mesmo celular, use uma captura de tela. Os itens da nota dependem do XML ou da consulta fiscal permitida.':'Leia EAN-8, EAN-13, UPC ou Code128. Se o produto não estiver cadastrado, você poderá registrá-lo.'}</div><div class="separator"></div><form data-form="scanner-manual">${field(scanContext==='note'?'Link do QR ou chave de 44 dígitos':'EAN / GTIN','code','','text',scanContext==='note'?'placeholder="https://... ou 44 números" required':'inputmode="numeric" placeholder="789..." required')}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="paste-clipboard-qr">${icon('copy')} Colar</button><button type="submit" class="btn btn-primary">Continuar</button></div></form><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="scanner-file" class="file-control" accept="image/*"><input type="file" id="scanner-capture" class="file-control" accept="image/*" capture="environment"></section></div>`;
@@ -2493,7 +2535,21 @@ function fiscalDisplayName(value){
  const expansions=[
   [/^TOA U PRAT CARE(?: UN)?$/i,'Toalha umedecida Pratic Care'],
   [/^DESO R FRANCIS 50 ?ML$/i,'Desodorante roll-on Francis 50 ml'],
-  [/^CREM LEI GLORIA 200 ?G$/i,'Creme de leite Glória 200 g']
+  [/^CREM LEI GLORIA 200 ?G$/i,'Creme de leite Glória 200 g'],
+  [/^SASSAMI CANCAO 1 ?KG$/i,'Sassami Canção 1 kg'],
+  [/^UVA AGRIVALE CB 500 ?G$/i,'Uva Agrivale 500 g'],
+  [/^FORMULA INF 1[ ,.]+6 ?KG$/i,'Fórmula infantil'],
+  [/^REFRESC CLIGHT 8 ?G$/i,'Refresco Clight 8 g'],
+  [/^TEMP KININO 30 ?G$/i,'Tempero Kinino 30 g'],
+  [/^PAPRICA KININO 20 ?G$/i,'Páprica Kinino 20 g'],
+  [/^KIT SKALA SH COND(?: UN)?$/i,'Kit shampoo e condicionador Skala'],
+  [/^KIT SAB PALMOLIVE(?: UN)?$/i,'Kit de sabonetes Palmolive'],
+  [/^CR SKALA 1 ?KG$/i,'Creme Skala 1 kg'],
+  [/^CHA 81 40 ?G$/i,'Chá Mate 81 40 g'],
+  [/^BOMBONS NESTLE(?: UN)?$/i,'Bombons Nestlé'],
+  [/^BOMBOM GAROTO(?: UN)?$/i,'Bombons Garoto'],
+  [/^KIT HEINZ(?: UN)?$/i,'Kit Heinz'],
+  [/^OVO MANTIQUEIRA(?: UN)?$/i,'Ovos Mantiqueira']
  ];
  const expanded=expansions.find(([pattern])=>pattern.test(raw));
  if(expanded)return expanded[1];
@@ -2512,11 +2568,12 @@ function fiscalCategory(name){
   ['Doces e chocolates',/\b(bombom|bombons|chocolate)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
   ['Massas',/\b(macarrao|espaguete|talharim)\b/],
-  ['Higiene pessoal',/\b(sabonete|shampoo|condicionador|desodorante|creme dental|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
+  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|creme dental|creme skala|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
   ['Higiene e limpeza',/\b(detergente|desinfetante|papel toalha|amaciante|agua sanitaria|sabao|multiuso)\b/],
-  ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate)\b/],
+  ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate|kit heinz)\b/],
   ['Temperos e especiarias',/\b(paprica|tempero|oregano|pimenta|cominho|cebola em flocos|alho em po)\b/],
   ['Conservas',/\b(conserva|champignon|cogumelo atalaia|azeitona|palmito|milho verde|ervilha em lata)\b/],
+  ['Bebidas',/\b(refresco|cha)\b/],
   ['Óleos e azeites',/\b(oleo|azeite)\b/],
   ['Biscoitos',/\b(biscoito|bolacha|wafer)\b/],
   ['Frios e embutidos',/\b(presunto|mortadela|salame|peito de peru)\b/],
@@ -2539,6 +2596,8 @@ function fiscalDescriptionMatch(item,marketId,entries){
   if(entry)return {...entry,reference:true};
  }
  const references=[
+  ['269525',/^presunto perdig(?:ao)? 500 ?g$/],
+  ['269634',/^queijo kollac 500 ?g$/],
   ['221797',/^(?:catchup|ketchup) hemmer (?:tradicional )?1 ?kg$/],
   ['2847',/^macarr(?:ao)? galo (?:p n|padre nosso) 500 ?g$/],
   ['835',/^banana (?:caturra|nanica)(?: kg)?$/],
@@ -2636,7 +2695,7 @@ async function enrichArchivedPurchase(id,{manual=false}={}){
     window.scrollTo({top,behavior:'instant'});
    }
   }
-  if(manual)toast(`${items.filter(item=>listProductPhoto(item)).length} de ${items.length} itens com foto identificada.`);
+  if(manual)toast(`${items.filter(item=>fiscalDisplayPhoto(item).src).length} de ${items.length} itens com foto.`);
  }catch{
   archivedEnrichmentAttempted.delete(id);
   if(manual)toast('O catálogo não respondeu. Tente novamente em instantes.');
@@ -2992,13 +3051,16 @@ case'edit-purchase':showModal('purchase-edit',{id});break;
 case'purchase-copy-missing-photos':{
  const purchase=state.purchases.find(row=>row.id===id);
  if(!purchase)return;
- const missing=archivedFiscalProducts(purchase).filter(item=>!listProductPhoto(item));
- if(!missing.length){toast('Todos os itens têm foto.');break;}
+ const missing=archivedFiscalProducts(purchase).filter(item=>{
+  const photo=fiscalDisplayPhoto(item);
+  return !photo.src||photo.kind==='family';
+ });
+ if(!missing.length){toast('Nenhuma foto ou variante pendente.');break;}
  const codes=missing.map(item=>{
   const ean=productPhotoCode(item);
   return [item.originalName||item.name,item.sku?'Código da loja: '+item.sku:'',ean?'EAN: '+ean:''].filter(Boolean).join(' · ');
  });
- try{await navigator.clipboard.writeText(codes.join('\n'));toast('Itens sem foto copiados.');}
+ try{await navigator.clipboard.writeText(codes.join('\n'));toast('Itens a confirmar copiados.');}
  catch{showModal('purchase-missing-photos',{codes});}
  break;}
 case'purchase-enrich':{
