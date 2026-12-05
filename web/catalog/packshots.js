@@ -1,5 +1,18 @@
 // Miniaturas conferidas por GTIN. Cada linha contém somente metadados e a URL da foto.
 globalThis.LumoCatalogPackshots = [
+  ["5818", "7893000383005", "Margarina Qualy Cremosa sem Sal 500g", "", "https://www.supermuffato.com.br/margarina-qualy-cremosa-sem-sal-500g-5818/p", "./catalog/fotos/7893000383005.webp"],
+  ["268468", "7898994908739", "Papinha Orgânica Papapá Banana, Mirtilo, Quinoa 100g", "", "https://www.supermuffato.com.br/papinha-organica-papapa-banana-mirtilo-quinoa-100g-268468/p", "./catalog/fotos/7898994908739.webp"],
+  ["208939", "0070847022015", "Bebida Energética Monster Energy 473ml", "", "https://www.supermuffato.com.br/bebida-energetica-monster-energy-473ml-288939/p", "./catalog/fotos/0070847022015.webp"],
+  ["313147", "4006000104157", "Antitranspirante Roll-On Nivea Men Deep Carvão Ativado 50ml", "", "https://www.supermuffato.com.br/antitranspirante-roll-on-nivea-men-deep-carvao-ativado-50ml-313147/p", "./catalog/fotos/4006000104157.webp"],
+  ["251318", "0070847033301", "Bebida Energética Monster Juice Mango Loco 473ml", "", "https://www.supermuffato.com.br/bebida-energetica-monster-juice-mango-loco-473ml-251318/p", "./catalog/fotos/0070847033301.webp"],
+  ["263566", "7898964422890", "Bacia Multiuso Colorida 8.5L", "", "https://www.supermuffato.com.br/tigela-multiuso-para-preparo-dup-colorida-8-5l-263566/p", "./catalog/fotos/7898964422890.webp"],
+  ["9001364", "7898621150784", "Picles 300g Cantu Misto", "", "https://www.supermuffato.com.br/picles-300g-cantu-misto-9001364/p", "./catalog/fotos/7898621150784.webp"],
+  ["176643", "7891150022010", "CIF Cremoso Limpeza Milagrosa remove 100% da sujeira 250 ml", "", "https://www.supermuffato.com.br/cif-cremoso-limpeza-milagrosa-250-ml-176643/p", "./catalog/fotos/7891150022010.webp"],
+  ["297476", "7891330019359", "Chocolate Neugebauer 40% Cacau 80g", "", "https://www.supermuffato.com.br/chocolate-neugebauer-40--cacau-80g-297476/p", "./catalog/fotos/7891330019359.webp"],
+  ["297475", "7891330019328", "Chocolate Neugebauer ao Leite 80g", "", "https://www.supermuffato.com.br/chocolate-neugebauer-ao-leite-80g-297475/p", "./catalog/fotos/7891330019328.webp"],
+  ["292146", "7898290439340", "Bebida Láctea Colônia Holandesa Chocolate 200ml", "", "https://www.supermuffato.com.br/beb-lac-colonia-chocolate-200ml-292146/p", "./catalog/fotos/7898290439340.webp"],
+  ["286177", "7899706197687", "Kit Elseve Cachos Longos dos Sonhos Shampoo 375ml + Condicionador 170ml", "", "https://www.supermuffato.com.br/kit-elseve-cachos-longos-dos-sonhos-shampoo-375ml---condicionador-170ml-286177/p", "./catalog/fotos/7899706197687.webp"],
+
   ["2323", "7891022848076", "Desinfetante Marine Kalipto Frasco 2l", "", "https://www.supermuffato.com.br/desinfetante-kalipto-marine-2-litros-2323/p", "./catalog/fotos/7891022848076.webp"],
   ["107353", "7896404600716", "Detergente Girando Sol Neutro", "", "https://www.supermuffato.com.br/detergente-girando-sol-neutro-5l-107353/p", "./catalog/fotos/7896404600716.webp"],
   ["292609", "7896278189836", "Queijo Mussarela Lac Lelo Muffato Foods Fatiado 160g", "", "https://www.supermuffato.com.br/queijo-mussarela-lac-lelo-muffato-foods-fatiado-160g-292609/p", "./catalog/fotos/7896278189836.webp"],

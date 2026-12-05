@@ -925,6 +925,10 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .market-category-track{grid-column:1/-1;height:5px;border-radius:4px;background:var(--soft);overflow:hidden}
 .market-category-track i{display:block;width:var(--bar-height);height:100%;border-radius:4px}
 .market-home-actions{justify-content:flex-start;flex-wrap:wrap}
+
+.fiscal-product .flex1{min-width:0}
+.fiscal-product .flex1 strong,.fiscal-product .flex1 small{display:block;white-space:normal;overflow-wrap:anywhere}
+.fiscal-product>b{flex-shrink:0;white-space:nowrap}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Lumo entry experience: original illustration, accessible Google CTA and
    responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
@@ -1507,7 +1511,7 @@ window.APP_BRANDING = Object.freeze({
     const payment=paymentTypes.length>1?'Pagamento dividido':paymentTypes[0]||'Não informado';
     const fiscal=key?validateAccessKey(key):null;
     if(fiscal&&!fiscal.valid)issues.push(...fiscal.issues);
-    return {id:uid(),source:'Consulta pública fornecida pelo usuário',key,store,address:cnpjIndex>=0&&/^(?:Rua|Avenida|Av\.|Rodovia)\s/i.test(lines[cnpjIndex+1]||'')?lines[cnpjIndex+1]:'',cnpj:cnpjMatch?cnpjMatch[1].replace(/\D/g,''):'',date:dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'',totalCents,discountCents,payment,totalConfirmed:Boolean(totalMatch),items,importedAt:now(),fiscalIssues:issues,fiscalValidFormat:fiscal?.valid??false,verified:false,sourceNote:'Dados extraídos localmente da consulta fornecida pelo usuário; sem autenticação fiscal.'};
+    return {id:uid(),source:'Consulta pública fornecida pelo usuário',key,store,address:cnpjIndex>=0&&/^(?:Rua|Avenida|Av\.|Rodovia)\s/i.test(lines[cnpjIndex+1]||'')?lines[cnpjIndex+1]:'',cnpj:cnpjMatch?cnpjMatch[1].replace(/\D/g,''):'',date:dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'',totalCents,discountCents,payment,totalConfirmed:Boolean(totalMatch),expectedCount,items,importedAt:now(),fiscalIssues:issues,fiscalValidFormat:fiscal?.valid??false,verified:false,sourceNote:'Dados extraídos localmente da consulta fornecida pelo usuário; sem autenticação fiscal.'};
   }
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -1623,7 +1627,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script src="./catalog/packshots.js?v=20261205-12"></script><script>
+</script><script src="./catalog/packshots.js?v=20261205-13"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -2470,12 +2474,13 @@ function marketCatalogSettings(){
 }
 let openSearchResults=[],catalogSearchRevision=0;
 const failedProductImageUrls=new Set();
+const FISCAL_PUBLIC_MENU_PHOTOS=new Set(["https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24Chicken%20JR.png/200/200/original?country=br", "https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24kLXuenE7/200/200/original?country=br", "https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24kUXGZHtB/200/200/original?country=br", "https://api-middleware-mcd.q.mcdonaldscupones.com/media/image/product%24refrigerante.png/200/200/original?country=br", "https://assets.instabuy.app.br/ib.item.image.large/l-56a739f2157f497ba72644053ea60857.png"]);
 function imageFromCatalog(entry){
  const raw=String(entry?.imageUrl||entry?.image_front_small_url||'');if(!raw)return '';
  try {
   const url=new URL(raw,location.href);
   const local=url.origin===location.origin&&/^\/catalog\/fotos\/(?:\d{13}\.(?:webp|jpg|png)|banana-caturra\.jpg|mostarda-soeto-1kg\.webp|referencia-[a-z0-9-]{1,45}\.webp)$/.test(url.pathname);
-  if(local)return failedProductImageUrls.has(url.href)?'':url.href;
+  if(local||FISCAL_PUBLIC_MENU_PHOTOS.has(url.href))return failedProductImageUrls.has(url.href)?'':url.href;
   const domains=['edge.osuper.com.br','osuper-ecommerce-condor.s3.sa-east-1.amazonaws.com','osuper-product-vault.s3.sa-east-1.amazonaws.com','muffatosupermercados.vtexassets.com','images.openfoodfacts.org','images.openbeautyfacts.org','images.openproductsfacts.org'];if(url.protocol!=='https:'||!domains.includes(url.hostname)||failedProductImageUrls.has(url.href))return '';return url.href;}catch{return '';}
 }
 function catalogPhoto(row){const src=imageFromCatalog(row);return src?`<img class="catalog-product-thumb" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image src="${esc(src)}" width="67" height="67" alt="Foto de ${esc(row.name)}">`:'<span class="catalog-product-placeholder" aria-hidden="true">🛒</span>';}
@@ -2614,6 +2619,21 @@ const FISCAL_FAMILY_PHOTOS=Object.freeze([
  {label:/^bombom(?:s)? garoto(?: un)?$/,file:'referencia-garoto.webp',source:'https://www.supermuffato.com.br/bombom-garoto-sortido-caixa-220g-320181/p'}
 ]);
 const FISCAL_ADDITIONAL_PHOTOS = new Map([
+ ["patinhokg", {"file": "referencia-patinho.webp"}],
+ ["lingtckg", {"file": "referencia-toscana.webp"}],
+ ["shjjbabycabelosclaros200ml", {"file": "referencia-johnsons200.webp"}],
+ ["ferrerorocherc8100g", {"file": "referencia-ferrero100.webp"}],
+ ["cogumpetry80g", {"file": "referencia-petry80.webp"}],
+ ["balaoalegriafestalisorosac10", {"file": "referencia-balao-rosa.webp"}],
+ ["pacoca180g", {"file": "referencia-pacoca180.webp"}],
+ ["amacmonbijou1l", {"file": "referencia-mon-bijou.webp"}],
+ ["champincontril100g", {"file": "referencia-incotril100.webp"}],
+ ["chickjrprcp", {"image": "https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24Chicken%20JR.png/200/200/original?country=br", "detail": "foto do cardápio"}],
+ ["nug4prcp", {"image": "https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24kLXuenE7/200/200/original?country=br", "detail": "foto do cardápio"}],
+ ["batmprcp", {"image": "https://api-middleware-mcd.mcdonaldscupones.com/media/image/product%24kUXGZHtB/200/200/original?country=br", "detail": "foto do cardápio"}],
+ ["sprits300prcp", {"image": "https://api-middleware-mcd.q.mcdonaldscupones.com/media/image/product%24refrigerante.png/200/200/original?country=br", "detail": "imagem do cardápio"}],
+ ["fraldinhakg", {"image": "https://assets.instabuy.app.br/ib.item.image.large/l-56a739f2157f497ba72644053ea60857.png", "detail": "corte sem marca de referência"}],
+
  ["forminfninho12kg", {"file": "referencia-254037.webp", "source": "https://www.farmaconde.com.br/ninho-1--fases-lata-1-2kg/p"}],
  ["amacsoft15l", {"file": "referencia-321365.webp", "source": "https://www.destromacro.com.br/produto/amaciante-concentrado-baby-soft-carinho-e-cuidado-1-5l-88223"}],
  ["pipocayoki95g", {"file": "referencia-312698.webp", "source": "https://www.realdist.com.br/milho-de-pipoca-para-microondas-yoki-sabor-presunto-defumado-95gr-embalagem-18x95-gr-preco-unitario-r462"}],
@@ -2628,28 +2648,6 @@ const FISCAL_ADDITIONAL_PHOTOS = new Map([
  ["bombomlactafavoritos2506g", {"file": "referencia-1521368.webp", "source": "https://www.carrefour.com.br/bombons-lacta-favoritos-sortidos-caixa-2506g-mp933478843/p"}],
  ["crtratskala1kg", {"file": "7897042019328.webp"}],
 ]);
-const FISCAL_CATEGORY_PHOTOS=Object.freeze({
- 'Hortifruti':'referencia-361.webp',
- 'Padaria':'7898904874000.webp',
- 'Ovos':'referencia-mantiqueira.webp',
- 'Massas':'7896412800108.webp',
- 'Frios e embutidos':'7896278178885.webp',
- 'Carnes':'7893000005945.webp',
- 'Biscoitos':'referencia-ninfa.webp',
- 'Temperos e especiarias':'7897005100834.webp',
- 'Conservas':'7898002571238.webp',
- 'Molhos':'7891031409091.jpg',
- 'Doces e chocolates':'7891000457467.jpg',
- 'Laticínios':'referencia-70070.webp',
- 'Bebidas':'referencia-cha-81.webp',
- 'Higiene pessoal':'referencia-francis.webp',
- 'Higiene e limpeza':'7896404600716.webp'
-});
-function fiscalCategoryPhoto(item){
- const category=fiscalCategory(item.originalName||item.name);
- const file=FISCAL_CATEGORY_PHOTOS[category]||FISCAL_CATEGORY_PHOTOS[item.category];
- return file?imageFromCatalog({imageUrl:'./catalog/fotos/'+file}):'';
-}
 function fiscalDisplayPhoto(item,allowFamily=true){
  const packaging=savedPackagingPhoto(item);
  if(packaging)return {src:packaging,kind:'personal'};
@@ -2660,10 +2658,9 @@ function fiscalDisplayPhoto(item,allowFamily=true){
  const compactLabel=label.replace(/\s+vl\s+total\.?$/,'').replace(/[^a-z0-9]/g,'');
  const pastaReference=compactLabel==='macorquidea500g'&&String(item.sku)==='9004430'?{file:'referencia-9004430.webp'}:null;
  const reference=allowFamily?(pastaReference||FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label))||FISCAL_ADDITIONAL_PHOTOS.get(compactLabel)):null;
- const familySrc=reference?imageFromCatalog({imageUrl:'./catalog/fotos/'+reference.file}):'';
+ const familySrc=reference?imageFromCatalog({imageUrl:reference.image||'./catalog/fotos/'+reference.file}):'';
  if(familySrc)return {src:familySrc,kind:'family',detail:reference?.detail};
- const categorySrc=allowFamily?fiscalCategoryPhoto(item):'';
- return {src:categorySrc,kind:categorySrc?'category':''};
+ return {src:'',kind:''};
 }
 function fiscalPhotoLabel({kind,detail}){
  if(kind==='personal')return '<small data-fiscal-photo-label>Foto da embalagem</small>';
@@ -2801,7 +2798,7 @@ function fiscalItems(r,context){
   groups.get(product.category).push({product,index});
  });
  const photoCount=[...groups.values()].flat().filter(row=>row.product.displayPhoto.src).length;
- return `<section class="fiscal-items"><div class="section-head"><h2>${r.items.length} produtos</h2><span class="small muted" data-fiscal-count aria-live="polite">${photoCount} com foto</span></div>
+ return `<section class="fiscal-items"><div class="section-head"><h2>${r.items.length} ${r.items.length===1?'produto':'produtos'}</h2><span class="small muted" data-fiscal-count aria-live="polite">${photoCount} com foto</span></div>
  <div class="fiscal-filters"><div><label class="small" for="${id}">Buscar produtos</label><input class="input mt-6" type="search" id="${id}" data-fiscal-filter placeholder="Nome ou código"></div>
  <button class="btn btn-soft btn-sm" type="button" data-action="fiscal-missing-photos" aria-pressed="false">Sem foto</button></div>
  ${[...groups].map(([category,rows])=>`<div class="fiscal-group mt-14" data-fiscal-group><h3>${esc(category)} <small>${rows.length}</small></h3>
@@ -3055,11 +3052,28 @@ async function fiscalMuffatoEntries(items){
   });
  }catch{return [];}finally{clearTimeout(timer);}
 }
-const FISCAL_CATEGORIES=['Sem categoria','Mercearia','Padaria','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
+const FISCAL_CATEGORIES=['Sem categoria','Mercearia','Padaria','Lanches','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
 function fiscalDisplayName(value){
  const words={MACARR:'Macarrão',COGUMEL:'Cogumelo',REQ:'Requeijão',BISC:'Biscoito',PERDIG:'Perdigão',SASSAMI:'Sassami',HAMB:'Hambúrguer',LASANH:'Lasanha',CATCHUP:'Ketchup',CHA:'Chá',LEAO:'Leão',NESTLE:'Nestlé',PAO:'Pão',PAPAPA:'Papapá',ACUCAR:'Açúcar',OLEO:'Óleo',FEIJAO:'Feijão',CAFE:'Café'};
- const raw=String(value||'').trim().replace(/\s+/g,' ');
+ const raw=String(value||'').replace(/^(?:#\d+)+#/,'').replace(/\s+Vl\.\s*Total\.?$/i,'').replace(/_+$/,'').trim().replace(/\s+/g,' ');
+ if(!/\p{L}/u.test(raw))return 'Descrição incompleta';
  const expansions=[
+  [/^CHICKJR PRCP$/i,"Chicken Jr."],
+  [/^NUG4 PRCP$/i,"Chicken McNuggets 4 unidades"],
+  [/^SPRITS300PRCP$/i,"Sprite 300 ml"],
+  [/^BAT M PRCP$/i,"McFritas média"],
+  [/^LING TC KG$/i,"Linguiça toscana por kg"],
+  [/^MARG QUALY 500 ?G$/i,"Margarina Qualy 500 g"],
+  [/^PACOCA 180 ?G$/i,"Paçoca 180 g"],
+  [/^SH JJ BABY CABELOS CLAROS 200 ?ML$/i,"Shampoo Johnson’s Baby Cabelos Claros 200 ml"],
+  [/^FR HUGGIES DISNEY HIPER XG C 66$/i,"Fralda Huggies Disney XG 66 unidades"],
+  [/^ENERG (?:MONST|MONSTER) 473 ?ML$/i,"Energético Monster 473 ml"],
+  [/^COGUM PETRY 80 ?G$/i,"Cogumelo Petry 80 g"],
+  [/^LTE COND BATAVO 395 ?G$/i,"Leite condensado Batavo 395 g"],
+  [/^L[VT] ROUP TIXAN YPE 3 ?L$/i,"Lava-roupas Tixan Ypê 3 L"],
+  [/^AMAC MON BIJOU 1 ?L$/i,"Amaciante Mon Bijou 1 L"],
+  [/^SAB PO SURF 800 ?G$/i,"Sabão em pó Surf 800 g"],
+
   [/^TOA U PRAT CARE(?: UN)?$/i,'Toalha umedecida Pratic Care'],
   [/^DESO R FRANCIS 50 ?ML$/i,'Desodorante roll-on Francis 50 ml'],
   [/^CREM LEI GLORIA 200 ?G$/i,'Creme de leite Glória 200 g'],
@@ -3092,22 +3106,23 @@ function fiscalDisplayName(value){
 function fiscalCategory(name){
  const n=C.normalize(name);
  const groups=[
+  ['Lanches',/\b(chicken jr|mcnuggets|mcfritas)\b/],
   ['Farmácia',/\b(medicamento|comprimidos?|capsulas?|paracetamol|dipirona|ibuprofeno|amoxicilina|soro fisiologico|curativo|gaze)\b/],
-  ['Doces e chocolates',/\b(bombom|bombons|chocolate)\b/],
+  ['Doces e chocolates',/\b(bombom|bombons|chocolate|pacoca|trufa)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
   ['Massas',/\b(macarrao|espaguete|talharim|mac orquidea)\b/],
-  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|creme dental|creme skala|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
-  ['Higiene e limpeza',/\b(detergente|desinfetante|papel toalha|amaciante|agua sanitaria|sabao|multiuso)\b/],
+  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|desod|gel dental|creme dental|creme skala|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
+  ['Higiene e limpeza',/\b(detergente|desinfetante|papel toalha|pap hig|amaciante|amac|lava roupas|lv roup|limpador|tira m|agua sanitaria|sabao|sab po|multiuso)\b/],
   ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate|kit heinz)\b/],
   ['Temperos e especiarias',/\b(paprica|tempero|oregano|pimenta|cominho|cebola em flocos|alho em po)\b/],
-  ['Conservas',/\b(conserva|champignon|cogumelo atalaia|azeitona|palmito|milho verde|ervilha em lata)\b/],
-  ['Bebidas',/\b(refresco|cha)\b/],
+  ['Conservas',/\b(conserva|champignon|champ incontril|picles|cogumelo|azeitona|palmito|milho verde|ervilha em lata)\b/],
+  ['Bebidas',/\b(refresco|cha|energetico|energ|sprite|refrigerante|vinho|red bull)\b/],
   ['Óleos e azeites',/\b(oleo|azeite)\b/],
   ['Biscoitos',/\b(biscoito|bolacha|wafer)\b/],
   ['Frios e embutidos',/\b(presunto|mortadela|salame|salsicha|peito de peru)\b/],
   ['Congelados',/\b(congelad[oa]s?|lasanha|sorvete|hamburguer|batata uai)\b/],
   ['Carnes',/\b(sassami|file|patinho|acem|costela|picanha|alcatra|maminha|coxao|fraldinha|musculo|cupim|bisteca|pernil|paleta|carne moida|coracao de frango)\b/],
-  ['Laticínios',/\b(requeijao|req lider|queijo|leite fermentado)\b/],
+  ['Laticínios',/\b(requeijao|req lider|queijo|leite fermentado|margarina|bebida lactea|leite condensado)\b/],
   ['Padaria',/\b(tortilha|tortilla|wrap)\b/],
   ['Hortifruti',/\b(uva|cenoura|alho|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
  ];
@@ -3342,12 +3357,21 @@ async function readFiscalPdf(file){
  }
  const content=all.join('\n');
  if(content.trim().length<45)throw Error('Este PDF não tem texto selecionável. Use capturas da tela ou importe o XML.');
+ let primary;
  try{
-  return {...C.parseFiscalPublicPage(content),source:'PDF da nota'};
+  primary={...C.parseFiscalPublicPage(content),source:'PDF da nota'};
+  if(!primary.expectedCount||primary.items.length>=primary.expectedCount)return primary;
  }catch(primaryError){
   if(!String(primaryError?.message||'').includes('Não encontrei itens da NFC-e'))throw primaryError;
+ }
+ {
   const {parseFiscalPdfFallback}=await import('./fiscal-pdf-fallback.mjs');
   const recovered=parseFiscalPdfFallback(content);
+  // A partial first pass is replaced only by a complete, reconcilable reading.
+  if(primary){
+   const balance=recovered.items.reduce((sum,item)=>sum+item.totalCents,0)-(primary.discountCents||0);
+   if(recovered.items.length!==primary.expectedCount||!primary.totalConfirmed||Math.abs(balance-primary.totalCents)>2)return primary;
+  }
   if(!recovered.items.length){
    throw Error('O PDF foi aberto, mas nenhum item foi reconhecido. Este arquivo pode ter uma estrutura diferente ou representar só o QR. Envie uma versão anonimizada para ampliar a compatibilidade, ou tente importar XML / Colar texto da nota.');
   }
@@ -4448,7 +4472,15 @@ document.addEventListener('error',e=>{
  const code=C.barcodeKey(item?.barcode||'');
  const span=document.createElement('span');span.className='catalog-product-placeholder';
  span.setAttribute('aria-hidden','true');span.textContent=img.dataset.fallbackEmoji||'🛒';
+ const fiscalRow=img.closest('[data-fiscal-item]');
  img.replaceWith(span);
+ if(fiscalRow){
+  fiscalRow.dataset.noPhoto='true';
+  fiscalRow.querySelector('[data-fiscal-photo-label]')?.remove();
+  const section=fiscalRow.closest('.fiscal-items');
+  const count=section?.querySelector('[data-fiscal-count]');
+  if(count)count.textContent=section.querySelectorAll('[data-fiscal-item][data-no-photo="false"]').length+' com foto';
+ }
  if(code&&C.validGTIN(code))schedulePhotoLookup(code,{priority:true});
 },true);document.addEventListener('click',handleAction);document.addEventListener('submit',handleForm);document.addEventListener('change',e=>{if(e.target.id==='fiscal-review-list'){showModal('fiscal-review',{...modalData,listId:e.target.value,overrides:{}});return;}if(e.target.id==='scan-camera-choice'){scannerDeviceId=e.target.value||null;stopScan();void initScan();return;}if(e.target.id==='catalog-browse-market'){const box=$('#catalog-browse-results');if(box)box.innerHTML=browseResults($('#catalog-browse-search')?.value||'',e.target.value);return;}if(e.target.id==='market-review-choice'){modalData.marketId=e.target.value;render();return;}if(e.target.matches('input[type=file]'))handleFile(e);if(e.target.id==='custom-color'){const hex=colorSafe(e.target.value);if(state.onboarded)change(()=>state.settings.accentColor=hex);else{onboardDraft.accentColor=hex;render();}toast('Sua cor foi aplicada!');}});document.addEventListener('input',inputEvent);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal)closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.matches('.list-card[role=button],.history-card[role=button],.mascot-svg[role=button]')){e.preventDefault();e.target.click();}});
 document.addEventListener('visibilitychange',()=>{
