@@ -1,5 +1,10 @@
 // Miniaturas conferidas por GTIN. Cada linha contém somente metadados e a URL da foto.
 globalThis.LumoCatalogPackshots = [
+  ["2847", "7896022200350", "Macarrão Galo Sêmola Padre Nosso 500 g", "Galo", "https://www.supermuffato.com.br/macarrao-galo-semola--padre-nosso-500g-2847/p", "./catalog/fotos/7896022200350.jpg"],
+  ["221797", "7891031409091", "Ketchup Hemmer Tradicional 1 kg", "Hemmer", "https://www.supermuffato.com.br/ketchup-hemmer-tradicional-1-kg-221797/p", "./catalog/fotos/7891031409091.jpg"],
+  ["", "", "Mostarda Americana Soeto 1 kg", "Soeto", "https://www.soeto.com.br/produto/mostarda-americana-1kg", "./catalog/fotos/mostarda-soeto-1kg.webp"],
+  ["", "7896894900013", "Açúcar Refinado Caravelas 1 kg", "Caravelas", "https://www.acucarcaravelas.com.br/produto/acucar-refinado", "./catalog/fotos/7896894900013.webp"],
+  ["", "7896894900273", "Açúcar Cristal Premium Caravelas 1 kg", "Caravelas", "https://www.acucarcaravelas.com.br/produto/acucar-cristal-premium", "./catalog/fotos/7896894900273.webp"],
   ["320151", "7891000457467", "Bombom Nestlé Especialidades Caixa 220 g", "Nestlé", "https://www.supermuffato.com.br/bombom-nestle-especialidades-caixa-220g-320151/p", "./catalog/fotos/7891000457467.jpg"],
   ["248736", "7622210596413", "Bombom Lacta Sortidos Caixa 250,6 g", "Lacta", "https://www.supermuffato.com.br/bombom-lacta-sortidos-caixa-2506g-248736/p", "./catalog/fotos/7622210596413.png"],
   ["80695", "7891098010483", "Chá Leão Hortelã 15 sachês 15 g", "Leão", "https://www.supermuffato.com.br/cha-leao-hortela-15-saches-15g-80695/p", "./catalog/fotos/7891098010483.jpg"],
