@@ -1970,7 +1970,7 @@ else if(onboardStep===3){content=`<h1>Qual vai ser sua primeira lista?</h1><p>El
 }else{content=`${mascot('step-illust')}<h1>Prontinho.<br>Vamos às compras!</h1><p>Sua primeira lista: <strong>${esc(onboardDraft.listName)}</strong>.</p><div class="card"><p>🧡 Tudo que você cadastrar ficará salvo neste dispositivo. Você pode exportar um backup em Configurações.</p></div>`;}
 return `<div class="onboard" ${onboardStep===4?'data-accent="yes"':''}><div class="onboard-head"><button class="icon-btn" data-action="onboard-back" ${onboardStep===0?'disabled':''} aria-label="Etapa anterior">${icon('back')}</button><button class="text-link" data-action="onboard-skip">${onboardStep===4?'Concluir':'Pular'}</button></div>${steps}<div class="step-main">${content}</div><div class="step-footer"><button class="btn btn-dark btn-full" data-action="onboard-next">${onboardStep===4?'Entrar no aplicativo':'Continuar'} ${icon('forward')}</button></div></div>`;}
 function home(){
-  const latest=state.purchases.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,2);
+  const latest=visiblePurchases().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,2);
   const l=activeList();
   const count=l?itemsFor(l.id).filter(x=>x.status==='pending').length:0;
   return `${header()}
@@ -2070,6 +2070,30 @@ function historyStore(name){
  const label=String(name||'Compra');
  return /^irmaos muffato(?: e cia ltda)?$/i.test(C.normalize(label))?'Super Muffato':label;
 }
+function receiptPurchaseForCart(cart){
+ return !cart.receiptId&&cart.unifiedInto?state.purchases.find(p=>p.id===cart.unifiedInto&&p.receiptId):null;
+}
+function visiblePurchases(){
+ return state.purchases.filter(p=>!receiptPurchaseForCart(p));
+}
+function matchingReceiptPurchases(cart){
+ if(cart.receiptId||!cart.date||!cart.store)return [];
+ return state.purchases.filter(p=>p.receiptId&&p.date?.slice(0,10)===cart.date.slice(0,10)&&
+  C.normalize(historyStore(p.store))===C.normalize(historyStore(cart.store)));
+}
+function purchaseLinkPanel(p){
+ const main=receiptPurchaseForCart(p);
+ if(main)return `<section class="card mt-14"><p class="small muted">Carrinho original · vinculado à nota de ${money(main.totalCents)}</p>
+  <button class="btn btn-soft btn-sm mt-14" data-action="purchase-detail" data-id="${esc(main.id)}">Voltar à compra unificada</button>
+  <button class="btn btn-soft btn-sm mt-14" data-action="unlink-purchase-receipt" data-id="${esc(p.id)}">Desvincular</button></section>`;
+ const carts=state.purchases.filter(cart=>receiptPurchaseForCart(cart)?.id===p.id);
+ if(carts.length)return `<section class="card mt-14"><strong>Carrinho vinculado</strong>${carts.map(cart=>`
+  <button class="btn btn-soft btn-full mt-14" data-action="purchase-detail" data-id="${esc(cart.id)}">Ver carrinho · ${cart.items.length} itens · ${money(cart.totalCents)}</button>`).join('')}</section>`;
+ const matches=matchingReceiptPurchases(p);
+ return matches.length?`<section class="card mt-14"><strong>Nota da mesma compra?</strong>
+  <p class="small muted">O Histórico usará os itens e o total da nota. O carrinho ficará acessível dentro dela.</p>
+  ${matches.map(note=>`<button class="btn btn-soft btn-full mt-14" data-action="link-purchase-receipt" data-id="${esc(p.id)}" data-note-purchase="${esc(note.id)}">Vincular nota de ${money(note.totalCents)} · ${note.items.length} itens</button>`).join('')}</section>`:'';
+}
 function historyCard(p){
  return `<button type="button" class="history-entry" data-action="purchase-detail" data-id="${esc(p.id)}">
   <span class="history-type">${icon(p.receiptId?'receipt':'cart',20)}</span>
@@ -2085,7 +2109,7 @@ function historicalPriceSeries({includeSingle=false}={}){
  const entries=fiscalCatalogEntries(), series=new Map();
  const linked=new Set(state.purchases.map(p=>p.receiptId).filter(Boolean));
  const purchases=[
-  ...state.purchases,
+  ...visiblePurchases(),
   ...state.receipts.filter(r=>!linked.has(r.id)&&r.items?.length).map(r=>({...r,receiptId:r.id}))
  ].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||b.importedAt||'').localeCompare(String(a.createdAt||a.importedAt||'')));
  const seenReceipts=new Set();
@@ -2212,7 +2236,7 @@ function historyTimeline(purchases){
  }).join('');
 }
 function historyScreen(){
- const purchases=state.purchases;
+ const purchases=visiblePurchases();
  const prices=historySection==='prices';
  return `${header()}<div class="history-page-head">
   <h1 class="page-title">Histórico</h1>
@@ -2224,7 +2248,7 @@ function historyScreen(){
  </div>
  ${prices?`<div class="history-price-section">${priceHistoryPanel()}</div>`:historyTimeline(purchases)}`;
 }
-function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p).map(i=>({...i,displayPhoto:fiscalDisplayPhoto(i,Boolean(p.receiptId))}));const missingPhotoCount=products.filter(i=>!i.displayPhoto.src||['family','category'].includes(i.displayPhoto.kind)).length;const photoCount=products.filter(i=>i.displayPhoto.src).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><h1 class="page-title">Detalhes da compra</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-detail-summary"><div class="row spread"><div><div><h3>${esc(historyStore(p.store))}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-detail-amount">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens a confirmar (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${p.receiptId?`<p class="small muted mb-14">${photoCount} de ${products.length} itens com foto${missingPhotoCount?' · '+missingPhotoCount+' a confirmar':''}</p>`:''}${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,['family','category'].includes(i.displayPhoto.kind))}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${fiscalPhotoLabel(i.displayPhoto)}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
+function purchaseDetail(){const p=state.purchases.find(x=>x.id===purchaseId);if(!p)return `${header({back:'history'})}<div class="empty"><h2>Compra não encontrada</h2></div>`;const products=archivedFiscalProducts(p).map(i=>({...i,displayPhoto:fiscalDisplayPhoto(i,Boolean(p.receiptId))}));const missingPhotoCount=products.filter(i=>!i.displayPhoto.src||['family','category'].includes(i.displayPhoto.kind)).length;const photoCount=products.filter(i=>i.displayPhoto.src).length;return `${header({back:'history'})}<div class="row spread mb-20"><div><h1 class="page-title">Detalhes da compra</h1><p class="subhead">${p.items.length} itens, com quantidades e preços.</p></div><button class="icon-btn" data-action="delete-purchase" data-id="${p.id}" aria-label="Apagar compra">${icon('trash')}</button></div><div class="history-detail-summary"><div class="row spread"><div><div><h3>${esc(historyStore(p.store))}</h3><p>${esc(p.address||'')}</p></div></div><button class="icon-btn" data-action="edit-purchase" data-id="${p.id}" aria-label="Corrigir dados da compra">${icon('edit')}</button></div><div class="history-detail-amount">${money(p.totalCents)}</div><div class="row wrap mt-14"><span class="status-chip">${fmtDate(p.date)}</span><span class="status-chip">${p.items.length} itens</span><span class="status-chip">${esc(p.payment||'Não informado')}</span>${p.discountCents?`<span class="status-chip">Desconto: ${money(p.discountCents)}</span>`:''}${p.receiptId?`<span class="status-chip">Importada da nota</span>`:''}</div></div>${purchaseLinkPanel(p)}${p.receiptId?`<button class="btn btn-soft btn-full mt-14" data-action="purchase-enrich" data-id="${esc(p.id)}">${icon('refresh',18)} Identificar produtos e fotos</button><button class="btn btn-soft btn-full mb-20" data-action="receipt-detail" data-id="${p.receiptId}">${icon('receipt')} Ver nota e dados originais</button>`:''}<div class="section-head"><h2>Produtos desta compra</h2>${p.receiptId&&missingPhotoCount?`<button type="button" class="btn btn-soft btn-sm" data-action="purchase-copy-missing-photos" data-id="${esc(p.id)}">Copiar itens a confirmar (${missingPhotoCount})</button>`:'<span class="tiny muted">Toque para corrigir</span>'}</div>${p.receiptId?`<p class="small muted mb-14">${photoCount} de ${products.length} itens com foto${missingPhotoCount?' · '+missingPhotoCount+' a confirmar':''}</p>`:''}${products.map((i,j)=>`<button class="list-card" data-action="edit-purchase-item" data-id="${p.id}" data-index="${j}" style="width:100%;text-align:left"><div class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(i))}" data-fiscal-photo-name="${esc(i.name)}" data-fiscal-photo-kind="${i.displayPhoto.kind}">${listProductArtwork(i,i.displayPhoto.src,['family','category'].includes(i.displayPhoto.kind))}</div><div class="flex1"><h3>${esc(i.name)}</h3><p>${esc(i.originalName||i.name)} · ${esc(i.category||'Sem categoria')} · ${i.qty} ${esc(i.unit)} × ${money(i.unitPriceCents)}${i.muffatoMatch||i.catalogMatch?' · Nome conferido no catálogo':''}</p>${fiscalPhotoLabel(i.displayPhoto)}</div><strong>${money(i.totalCents??C.lineTotal(i))}</strong></button>`).join('')}<div class="card mt-24"><div class="row spread"><span class="ink2">Produtos somados</span><strong>${money(p.items.reduce((sum,i)=>sum+(i.totalCents??C.lineTotal(i)),0))}</strong></div>${p.discountCents?`<div class="row spread mt-14"><span class="ink2">Desconto informado</span><strong>− ${money(p.discountCents)}</strong></div>`:''}<div class="separator"></div><div class="row spread"><strong>Total registrado</strong><strong style="font-size:24px">${money(p.totalCents)}</strong></div></div><p class="inline-note">Correções feitas aqui alteram apenas o registro desta compra e não reescrevem a nota fiscal original.</p><button class="btn btn-danger btn-full mt-24" data-action="delete-purchase" data-id="${p.id}">${icon('trash')} Apagar esta compra</button>`;}
 function noteScreen(){
  return `${header({back:'history'})}<h1 class="page-title">Importar nota</h1>
  <div class="fiscal-import-guide">
@@ -3216,7 +3240,7 @@ function scanPrice(barcode,reference){
  const code=Cat.gtinKey(barcode);
  if(!code)return null;
  const matches=(item)=>Cat.gtinKey(item.barcode||(!item.catalogMatch?.difference?item.catalogMatch?.barcode:''))===code;
- const previous=state.purchases.slice().sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
+ const previous=visiblePurchases().sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
  for(const purchase of previous){
   const item=purchase.items?.find(row=>matches(row)&&row.unitPriceCents>0);
   if(item)return {barcode:code,cents:item.unitPriceCents,label:purchase.date?'Último preço pago · '+fmtDate(purchase.date):'Último preço pago'};
@@ -3376,6 +3400,18 @@ case'scan-note':startScanner('note');break;
 case'start-shopping':go('purchase');break;
 case'finish-shopping':showModal('finish');break;
 case'history-section':historySection=id==='prices'?'prices':'purchases';render();document.querySelector('[data-action="history-section"][aria-pressed="true"]')?.focus();break;
+case'link-purchase-receipt':{
+ const cart=state.purchases.find(p=>p.id===id);
+ const note=cart&&!receiptPurchaseForCart(cart)&&matchingReceiptPurchases(cart).find(p=>p.id===el.dataset.notePurchase);
+ if(!note)break;
+ change(()=>{cart.unifiedInto=note.id;});
+ go('purchase-detail',{purchaseId:note.id});toast('Carrinho vinculado à nota.');break;
+}
+case'unlink-purchase-receipt':{
+ const cart=state.purchases.find(p=>p.id===id);
+ if(cart&&receiptPurchaseForCart(cart)){change(()=>{delete cart.unifiedInto;});toast('Carrinho desvinculado.');}
+ break;
+}
 case'purchase-detail':go('purchase-detail',{purchaseId:id});break;
 case'edit-purchase':showModal('purchase-edit',{id});break;
 case'purchase-copy-missing-photos':{
