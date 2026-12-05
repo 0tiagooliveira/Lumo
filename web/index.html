@@ -2056,6 +2056,7 @@ function activeList(){return state.lists.find(l=>l.id===(listId||state.activeLis
 function itemsFor(id){return state.items.filter(x=>x.listId===id);}
 function activeItems(){return itemsFor(activeList()?.id);}
 function closeModal(){
+ if(fiscalBatch&&['receipt-loading','receipt-review','fiscal-batch-working','fiscal-batch-result'].includes(modal))fiscalBatch=null;
  stopScan();
  if(modal==='scanner'&&receiptBarcodeTarget){
   const target=receiptBarcodeTarget;receiptBarcodeTarget=null;
@@ -2412,7 +2413,7 @@ function noteScreen(){
  return `${header({back:'history'})}<h1 class="page-title">Importar nota</h1>
  <div class="fiscal-import-guide">
  <button class="btn btn-primary btn-full" data-action="fiscal-page-pdf">${icon('upload',18)} Importar PDF da nota</button>
- <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="scan-note">${icon('scan',18)} Ler QR</button><button class="btn btn-soft" data-action="upload-xml">${icon('upload',18)} Importar XML</button></div>
+ <button class="btn btn-soft btn-full mt-14" data-action="fiscal-batch-select">${icon('upload',18)} Importar várias notas · PDF e XML</button><div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="scan-note">${icon('scan',18)} Ler QR</button><button class="btn btn-soft" data-action="upload-xml">${icon('upload',18)} Importar XML</button></div>
  <details class="fiscal-extra mt-14"><summary>Mais formas de adicionar</summary>
  <div class="fiscal-option-grid mt-14"><button class="btn btn-soft" data-action="qr-gallery">Imagem do QR</button><button class="btn btn-soft" data-action="qr-camera-photo">Fotografar QR</button><button class="btn btn-soft" data-action="paste-url">Link ou chave</button><button class="btn btn-soft" data-action="fiscal-page-images">Capturas do DANFE</button><button class="btn btn-soft" data-action="fiscal-page-paste">Colar texto</button><button class="btn btn-soft" data-action="photo-note">Foto do cupom</button><button class="btn btn-soft" data-action="manual-receipt">Adicionar manualmente</button></div></details>
  <p data-fiscal-status class="small muted mt-14" role="status"></p></div><input type="file" id="file-xml" class="file-control" accept=".xml,application/xml,text/xml"><input type="file" id="file-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="file-image-upload" class="file-control" accept="image/*"><input type="file" id="file-qr-camera" class="file-control" accept="image/*" capture="environment">` ;}
@@ -2986,6 +2987,8 @@ case'muffato-manual':{
  return formModal('Vincular produto do Muffato',`<p class="small muted mb-20">Conferir e guardar uma correspondência para futuras notas. O nome fiscal original será preservado.</p><div class="muffato-mini-original"><strong>${esc(item.originalName||item.name)}</strong><small>Código Muffato: ${esc(item.sku||'não informado')}</small></div>${field('Nome comercial confirmado','productName',m?.entry.name||item.name,'text','required maxlength="160"')}${field('Marca','brand',m?.entry.brand||'','text','maxlength="90"')}${field('Peso / apresentação','pack',m?.entry.pack||'','text','placeholder="Ex.: 500 g" maxlength="60"')}${field('EAN/GTIN (opcional)','barcode',item.barcode||m?.entry.barcode||'','text','inputmode="numeric" placeholder="789..."')}${field('Link da página do Super Muffato (opcional)','url',m?.entry.url||'','url','placeholder="https://www.supermuffato.com.br/..."')}`,'Salvar identificação','Voltar','muffato-manual');}
 case'purchase-missing-photos':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Itens a confirmar"><div class="row spread"><h2 class="modal-title">Itens a confirmar</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><textarea class="input" rows="8" readonly aria-label="Itens e códigos">${esc((d.codes||[]).join('\n'))}</textarea></section></div>`;
 case'receipt-loading':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Processar nota"><div class="row spread"><h2 class="modal-title">Identificando produtos</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cancelar">×</button></div>${loadingRows('Organizando nomes, categorias e fotos da nota',4)}</section></div>`;
+case'fiscal-batch-working':return fiscalBatchModal(false);
+case'fiscal-batch-result':return fiscalBatchModal(true);
 case'receipt-review':return receiptReviewModal();
 case'scanner':return `<div class="modal-backdrop" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-label="Leitor de câmera"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">${scanContext==='note'?'Ler QR da nota':'Ler código de barras'}</h2><button class="modal-close" data-action="close-modal">×</button></div><div class="scan-frame ${scanContext==='product'?'scan-frame-barcode':''}"><video id="scanner-video" autoplay muted playsinline></video><div id="scanner-fallback" style="width:100%"></div><div class="scan-corners"></div></div><div id="scanner-file-fallback" style="display:none"></div><p id="scanner-status" class="small muted mt-14" role="status">Preparando câmera econômica...</p><div class="scanner-toolbar"><button type="button" class="btn btn-soft btn-sm" data-action="switch-camera">${icon('refresh',16)} Trocar câmera</button><button type="button" class="btn btn-soft btn-sm" data-action="torch-toggle" id="torch-button" hidden>Iluminar</button><button type="button" class="btn btn-soft btn-sm" data-action="retry-scan">Tentar novamente</button><button type="button" class="btn btn-soft btn-sm" data-action="scanner-alt-engine" id="scanner-alt-button">Outro leitor</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-image">${icon('image',16)} Galeria</button><button type="button" class="btn btn-soft btn-sm" data-action="camera-capture">${icon('camera',16)} Foto</button></div><div class="scan-camera-switch" id="scan-camera-switch" hidden><label for="scan-camera-choice">Lente</label><select id="scan-camera-choice" aria-label="Selecionar câmera"></select></div><div class="scan-zoom-control" id="scan-zoom-control" hidden><label for="scan-zoom">Zoom</label><input type="range" id="scan-zoom" min="1" max="2" step="0.1" value="1" aria-label="Zoom da câmera"></div>${scanContext==='product'?`<button type="button" class="btn btn-outline btn-full mt-14" data-action="label-photo">${icon('camera',17)} Ler nome da embalagem (foto)</button>`:''}<div class="small scan-hint">${scanContext==='note'?'Melhore a leitura: aproxime, evite reflexos e não corte os cantos. Se estiver no mesmo celular, use uma captura de tela. Os itens da nota dependem do XML ou da consulta fiscal permitida.':'Leia EAN-8, EAN-13, UPC ou Code128. Se o produto não estiver cadastrado, você poderá registrá-lo.'}</div><div class="separator"></div><form data-form="scanner-manual">${field(scanContext==='note'?'Link do QR ou chave de 44 dígitos':'EAN / GTIN','code','','text',scanContext==='note'?'placeholder="https://... ou 44 números" required':'inputmode="numeric" placeholder="789..." required')}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="paste-clipboard-qr">${icon('copy')} Colar</button><button type="submit" class="btn btn-primary">Continuar</button></div></form><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment"><input type="file" id="scanner-file" class="file-control" accept="image/*"><input type="file" id="scanner-capture" class="file-control" accept="image/*" capture="environment"></section></div>`;
 case'label-candidates':return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nome do produto"><div class="modal-handle"></div><h2 class="modal-title">Nome identificado na foto</h2><p class="small muted mb-20">O reconhecimento da embalagem pode errar. Toque em uma sugestão para conferir no cadastro.</p><div class="label-candidate-list">${labelCandidates.map((name,j)=>`<button type="button" class="label-candidate" data-action="label-name-select" data-index="${j}">${esc(name)} ${icon('chevron',17)}</button>`).join('')}</div><button class="btn btn-soft btn-full mt-14" data-action="return-label">Digitar nome manualmente</button></section></div>`;
@@ -3089,6 +3092,7 @@ function fiscalDisplayName(value){
 function fiscalCategory(name){
  const n=C.normalize(name);
  const groups=[
+  ['Farmácia',/\b(medicamento|comprimidos?|capsulas?|paracetamol|dipirona|ibuprofeno|amoxicilina|soro fisiologico|curativo|gaze)\b/],
   ['Doces e chocolates',/\b(bombom|bombons|chocolate)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
   ['Massas',/\b(macarrao|espaguete|talharim|mac orquidea)\b/],
@@ -3102,7 +3106,7 @@ function fiscalCategory(name){
   ['Biscoitos',/\b(biscoito|bolacha|wafer)\b/],
   ['Frios e embutidos',/\b(presunto|mortadela|salame|salsicha|peito de peru)\b/],
   ['Congelados',/\b(congelad[oa]s?|lasanha|sorvete|hamburguer|batata uai)\b/],
-  ['Carnes',/\b(sassami|file|patinho|ac[ée]m|costela)\b/],
+  ['Carnes',/\b(sassami|file|patinho|acem|costela|picanha|alcatra|maminha|coxao|fraldinha|musculo|cupim|bisteca|pernil|paleta|carne moida|coracao de frango)\b/],
   ['Laticínios',/\b(requeijao|req lider|queijo|leite fermentado)\b/],
   ['Padaria',/\b(tortilha|tortilla|wrap)\b/],
   ['Hortifruti',/\b(uva|cenoura|alho|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
@@ -3110,6 +3114,16 @@ function fiscalCategory(name){
  const generic=C.category(name);
  const fallback=generic==='Mercearia'&&!/\b(arroz|feijao|sal|acucar|farinha|macarrao|aveia|milho|farofa|fuba)\b/.test(n)?'Sem categoria':generic;
  return groups.find(([,pattern])=>pattern.test(n))?.[0]||fallback;
+}
+function fiscalItemsForStore(receipt){
+ const name=C.normalize(receipt.store||'');
+ const fallback=/\b(?:farmacia|drogaria|drogasil|droga raia|panvel|nissei|pague menos)\b/.test(name)?'Farmácia':
+  /\b(?:acougue|casa de carnes|boutique de carnes|casa da carne)\b/.test(name)?'Carnes':'';
+ return (receipt.items||[]).map(item=>{
+  if(!fallback||item.fiscalManualEdit||!['','Mercearia','Sem categoria','Outros'].includes(item.category||''))return item;
+  const category=fiscalCategory(item.name||'');
+  return {...item,category:['Sem categoria','Mercearia'].includes(category)?fallback:category};
+ });
 }
 // Receipt labels with enough detail to locate one product in this store's catalog.
 function fiscalDescriptionMatch(item,marketId,entries){
@@ -3196,7 +3210,7 @@ function archivedFiscalProducts(purchase){
  const source=archivedFiscalSource(purchase);
  const marketId=catalogMarketForReceipt(source);
  const entries=fiscalCatalogEntries();
- return source.items.map(item=>enrichFiscalItem(item,marketId,entries));
+ return fiscalItemsForStore(source).map(item=>enrichFiscalItem(item,marketId,entries));
 }
 const archivedEnrichmentAttempted=new Set();
 const archivedEnrichmentPending=new Set();
@@ -3233,7 +3247,7 @@ async function enrichFiscalProducts(receipt){
  const marketId=catalogMarketForReceipt(receipt);
  const entries=fiscalCatalogEntries();
  if(marketId==='muffato')entries.push(...await fiscalMuffatoEntries(receipt.items));
- const local=receipt.items.map(item=>enrichFiscalItem(item,marketId,entries));
+ const local=fiscalItemsForStore(receipt).map(item=>enrichFiscalItem(item,marketId,entries));
  const remote=Object.create(null);
  const codes=[...new Set(local.filter(item=>!imageFromCatalog(item)).map(productPhotoCode).filter(Boolean))];
  if(navigator.onLine!==false&&codes.length){
@@ -3300,7 +3314,7 @@ function prepareFiscalDraft(){
  else if(view==='receipt-detail'){const r=state.receipts.find(x=>x.id===receiptId);if(r)draftReceipt=C.clone(r);}
  else if(view==='note'&&modal!=='fiscal-paste')draftReceipt=null;
 }
-async function importFiscalPdf(file){
+async function readFiscalPdf(file){
  let pdf;
  try{
   const lib=await import('./vendor/pdfjs/pdf.min.mjs');
@@ -3329,7 +3343,7 @@ async function importFiscalPdf(file){
  const content=all.join('\n');
  if(content.trim().length<45)throw Error('Este PDF não tem texto selecionável. Use capturas da tela ou importe o XML.');
  try{
-  await applyParsedFiscalImport({...C.parseFiscalPublicPage(content),source:'PDF da nota'});
+  return {...C.parseFiscalPublicPage(content),source:'PDF da nota'};
  }catch(primaryError){
   if(!String(primaryError?.message||'').includes('Não encontrei itens da NFC-e'))throw primaryError;
   const {parseFiscalPdfFallback}=await import('./fiscal-pdf-fallback.mjs');
@@ -3350,9 +3364,69 @@ async function importFiscalPdf(file){
    })),
    fiscalIssues:['Leitura assistida. Compare os produtos com o PDF antes de salvar.'],verified:false,importedAt:now()
   };
-  await applyParsedFiscalImport(parsed);
+  return parsed;
  }
  }finally{await pdf.destroy();}
+}
+async function importFiscalPdf(file){
+ return applyParsedFiscalImport(await readFiscalPdf(file));
+}
+let fiscalBatch=null;
+function selectFiscalBatch(){
+ const input=document.createElement('input');
+ input.type='file';input.multiple=true;input.accept='.pdf,.xml,application/pdf,application/xml,text/xml';
+ input.hidden=true;document.body.appendChild(input);
+ input.addEventListener('cancel',()=>input.remove(),{once:true});
+ input.addEventListener('change',()=>{
+  const files=Array.from(input.files||[]);input.remove();
+  if(!files.length)return;
+  fiscalBatch={files,index:0,saved:0,skipped:0,failed:[]};
+  void nextFiscalBatch();
+ },{once:true});
+ input.click();
+}
+async function nextFiscalBatch(){
+ const batch=fiscalBatch;
+ if(!batch)return;
+ draftReceipt=null;
+ while(fiscalBatch===batch&&batch.index<batch.files.length){
+  const file=batch.files[batch.index++];
+  showModal('fiscal-batch-working');
+  try{
+   let parsed;
+   if(/\.pdf$/i.test(file.name)){
+    if(file.size>20000000)throw Error('PDF maior que 20 MB.');
+    parsed=await readFiscalPdf(file);
+   }else if(/\.xml$/i.test(file.name)){
+    if(file.size>6000000)throw Error('XML maior que 6 MB.');
+    parsed=C.parseInvoiceXML(await file.text());
+   }else throw Error('Formato inválido. Use PDF ou XML.');
+   if(fiscalBatch!==batch)return;
+   await applyParsedFiscalImport(parsed);
+   return;
+  }catch(error){
+   if(fiscalBatch!==batch)return;
+   batch.failed.push({name:file.name,message:error.message||'Não foi possível ler a nota.'});
+   draftReceipt=null;
+  }
+ }
+ if(fiscalBatch===batch)showModal('fiscal-batch-result');
+}
+function finishBatchReview(saved){
+ if(!fiscalBatch)return false;
+ if(saved)fiscalBatch.saved++;else fiscalBatch.skipped++;
+ void nextFiscalBatch();
+ return true;
+}
+function fiscalBatchModal(result){
+ const batch=fiscalBatch;
+ if(!batch)return '';
+ return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Importação em lote">
+  <h2 class="modal-title">${result?'Importação concluída':'Lendo nota '+batch.index+' de '+batch.files.length}</h2>
+  ${result?`<p>${batch.saved} salvas · ${batch.skipped} puladas ou duplicadas · ${batch.failed.length} com erro</p>
+   ${batch.failed.length?`<ul>${batch.failed.map(row=>`<li><strong>${esc(row.name)}</strong><p class="small muted">${esc(row.message)}</p></li>`).join('')}</ul>`:''}`:loadingRows('Lendo arquivo',3)}
+  <button type="button" class="btn btn-soft btn-full mt-14" data-action="fiscal-batch-close">${result?'Concluir':'Encerrar lote'}</button>
+ </section></div>`;
 }
 async function importFiscalScreenshots(files){
  if(!files.length)return;
@@ -3398,7 +3472,7 @@ function selectFiscalPageFile(kind='text'){
    finally{input.remove();document.querySelectorAll('[data-fiscal-status]:has(.lumo-skeleton-row)').forEach(el=>{el.textContent='';});}
  },{once:true});input.click();
 }
-function receiptReviewModal(){const r=draftReceipt;if(!r)return '';const count=r.items?.length||0;const source=r.source||'Registro manual';return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nota"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">Revisar nota fiscal</h2><button class="modal-close" data-action="close-modal">×</button></div>${!count?fiscalImportActions(r):receiptAuditPanel(r)}<form data-form="receipt-review">${field('Estabelecimento','store',r.store||'','text','placeholder="Nome da loja"')}${field('Data','date',r.date||'','date')}${field('Valor total (R$) — se conhecido','total',receiptKnownTotal(r)?String((r.totalCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ainda não informado"')}${selectField('Pagamento','payment',['Não informado','Pagamento dividido','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],r.payment||'Não informado')}${fiscalItems(r,'draft')}${count?marketSourcePanel(r,'draft'):''}${fiscalDetails(r)}<button type="button" class="btn btn-soft btn-full mb-20" data-action="receipt-draft-add-item">${icon('plus')} Adicionar item à nota manualmente</button>${r.photo?`<button type="button" class="btn btn-soft btn-full mb-20" data-action="ocr-photo">${icon('spark')} Tentar reconhecer texto da foto (internet)</button>`:''}${r.ocrCandidates?.length?`<div class="ocr-suggestions"><div class="eyebrow">POSSÍVEIS ITENS DA FOTO · NÃO CONFIRMADOS</div><p class="small mt-6">A leitura por foto pode errar. Confira antes de incluir.</p>${r.ocrCandidates.slice(0,30).map(c=>`<div class="ocr-suggestion"><span>${esc(c.name)} · ${c.qty} ${esc(c.unit)}</span><strong>${money(c.totalCents)}</strong></div>`).join('')}<button type="button" class="btn btn-primary btn-full mt-14" data-action="ocr-accept-candidates">${icon('check')} Incluir sugestões para revisar</button></div>`:''}${r.ocrText?`<details class="mb-20"><summary>Texto reconhecido para conferir</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:150px;overflow:auto">${esc(r.ocrText.slice(0,5000))}</pre></details>`:''}${r.qrUrl?`<p class="inline-note">Link fiscal: ${esc(r.qrUrl.slice(0,120))}${r.qrUrl.length>120?'...':''}</p>`:''}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">Voltar</button><button type="submit" class="btn btn-primary">${count?'Salvar nota':'Guardar referência'}</button></div></form></section></div>`;}
+function receiptReviewModal(){const r=draftReceipt;if(!r)return '';const count=r.items?.length||0;const source=r.source||'Registro manual';return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="Revisar nota"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">Revisar nota fiscal</h2><button class="modal-close" data-action="close-modal">×</button></div>${fiscalBatch?`<div class="row spread mb-14"><small class="muted">Nota ${fiscalBatch.index} de ${fiscalBatch.files.length} · ${esc(fiscalBatch.files[fiscalBatch.index-1].name)}</small><button type="button" class="btn btn-soft btn-sm" data-action="fiscal-batch-skip">Pular nota</button></div>`:''}${!count?fiscalImportActions(r):receiptAuditPanel(r)}<form data-form="receipt-review">${field('Estabelecimento','store',r.store||'','text','placeholder="Nome da loja"')}${field('Data','date',r.date||'','date')}${field('Valor total (R$) — se conhecido','total',receiptKnownTotal(r)?String((r.totalCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ainda não informado"')}${selectField('Pagamento','payment',['Não informado','Pagamento dividido','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],r.payment||'Não informado')}${fiscalItems(r,'draft')}${count?marketSourcePanel(r,'draft'):''}${fiscalDetails(r)}<button type="button" class="btn btn-soft btn-full mb-20" data-action="receipt-draft-add-item">${icon('plus')} Adicionar item à nota manualmente</button>${r.photo?`<button type="button" class="btn btn-soft btn-full mb-20" data-action="ocr-photo">${icon('spark')} Tentar reconhecer texto da foto (internet)</button>`:''}${r.ocrCandidates?.length?`<div class="ocr-suggestions"><div class="eyebrow">POSSÍVEIS ITENS DA FOTO · NÃO CONFIRMADOS</div><p class="small mt-6">A leitura por foto pode errar. Confira antes de incluir.</p>${r.ocrCandidates.slice(0,30).map(c=>`<div class="ocr-suggestion"><span>${esc(c.name)} · ${c.qty} ${esc(c.unit)}</span><strong>${money(c.totalCents)}</strong></div>`).join('')}<button type="button" class="btn btn-primary btn-full mt-14" data-action="ocr-accept-candidates">${icon('check')} Incluir sugestões para revisar</button></div>`:''}${r.ocrText?`<details class="mb-20"><summary>Texto reconhecido para conferir</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:150px;overflow:auto">${esc(r.ocrText.slice(0,5000))}</pre></details>`:''}${r.qrUrl?`<p class="inline-note">Link fiscal: ${esc(r.qrUrl.slice(0,120))}${r.qrUrl.length>120?'...':''}</p>`:''}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">Voltar</button><button type="submit" class="btn btn-primary">${count?'Salvar nota':'Guardar referência'}</button></div></form></section></div>`;}
 function addItem(data, list=null){
  const l=list||activeList();if(!l)return null;
  const barcode=C.barcodeKey(data.barcode)||'';
@@ -3647,6 +3721,9 @@ case'fiscal-missing-photos':{
  el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));
  filterFiscalItems(el.closest('.fiscal-items'));break;
 }
+case'fiscal-batch-select':selectFiscalBatch();break;
+case'fiscal-batch-close':fiscalBatch=null;closeModal();break;
+case'fiscal-batch-skip':finishBatchReview(false);break;
 case'fiscal-page-pdf':{prepareFiscalDraft();selectFiscalPageFile('pdf');break;}
 case'fiscal-page-xml':{prepareFiscalDraft();selectFiscalPageFile('xml');break;}
 case'fiscal-page-images':{prepareFiscalDraft();selectFiscalPageFile('images');break;}
@@ -3876,7 +3953,7 @@ case'muffato-manual':{
  const entry={sku:item.sku||'',barcode,name,brand:String(x.brand||'').trim().slice(0,90),pack:String(x.pack||'').trim().slice(0,60),url,category:C.category(name),source:'Vínculo conferido pelo usuário'};
  const match={entry,method:entry.sku?'Código interno':'EAN/GTIN',difference:C.muffatoDifference(item,entry),approved:true};
  applyMuffatoItem(r,index,match);saveMuffatoLearning(item,entry);save();modal='muffato-review';render();toast('Referência guardada. O Lumo vai sugeri-la em outras notas do Muffato.');break;}
-case'receipt-review':{if(!draftReceipt)return;const totalEntered=String(x.total||'').trim()!=='';const r={...draftReceipt,store:x.store?.trim()||draftReceipt.store, date:x.date||draftReceipt.date,totalCents:totalEntered?C.toCents(x.total):0,totalConfirmed:totalEntered,payment:x.payment};const existing=state.receipts.find(e=>e.id===r.id||(r.key&&e.key===r.key)||(r.qrUrl&&e.qrUrl===r.qrUrl));if(existing){if(r.items?.length&&!existing.items?.length){change(()=>{Object.assign(existing,{...r,id:existing.id,qrUrl:existing.qrUrl||r.qrUrl,photo:existing.photo||r.photo});createPurchaseFromReceipt(existing);});closeModal();toast('Nota vinculada à consulta. Produtos importados para revisão!');go('receipt-detail',{receiptId:existing.id});return;}toast('Esta nota já está registrada.');return;}if(duplicateReceipt(r)){toast('Esta nota já está registrada.');return;}let p=null;change(()=>{state.receipts.push(r);p=createPurchaseFromReceipt(r);});closeModal();toast(p?'Nota importada e compra salva.':r.items?.length?'Nota guardada.':'Referência da nota guardada.');go('receipt-detail',{receiptId:r.id});break;}
+case'receipt-review':{if(!draftReceipt)return;const totalEntered=String(x.total||'').trim()!=='';const r={...draftReceipt,store:x.store?.trim()||draftReceipt.store, date:x.date||draftReceipt.date,totalCents:totalEntered?C.toCents(x.total):0,totalConfirmed:totalEntered,payment:x.payment};const existing=state.receipts.find(e=>e.id===r.id||(r.key&&e.key===r.key)||(r.qrUrl&&e.qrUrl===r.qrUrl));if(existing){if(r.items?.length&&!existing.items?.length){change(()=>{Object.assign(existing,{...r,id:existing.id,qrUrl:existing.qrUrl||r.qrUrl,photo:existing.photo||r.photo});createPurchaseFromReceipt(existing);});if(finishBatchReview(true))return;closeModal();toast('Nota vinculada à consulta. Produtos importados para revisão!');go('receipt-detail',{receiptId:existing.id});return;}toast('Esta nota já está registrada.');finishBatchReview(false);return;}if(duplicateReceipt(r)){toast('Esta nota já está registrada.');finishBatchReview(false);return;}let p=null;change(()=>{state.receipts.push(r);p=createPurchaseFromReceipt(r);});if(finishBatchReview(true))return;closeModal();toast(p?'Nota importada e compra salva.':r.items?.length?'Nota guardada.':'Referência da nota guardada.');go('receipt-detail',{receiptId:r.id});break;}
 case'scanner-manual':{let val=String(x.code||'').trim();await handleCode(val,scanContext);break;}
 case'photo-links-confirm':{
  const list=activeList();
