@@ -1413,7 +1413,7 @@ window.APP_BRANDING = Object.freeze({
   if(typeof module!=='undefined'&&module.exports)module.exports=root.OfflineBarcode;
 })(typeof window!=='undefined'?window:globalThis);
 
-</script><script>
+</script><script src="./catalog/packshots.js"></script><script>
 /* Lumo · identificações locais, catálogos autorizados e APIs abertas.
    Nenhum conector para varejistas faz scraping ou usa APIs privadas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LumoCatalog=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -1460,7 +1460,13 @@ function normalizeEntry(raw,marketId,source='Importado pelo usuário'){
  return {marketId:market.id,sku,barcode,name,brand:String(raw.brand??raw.marca??'').trim().slice(0,80),pack:String(raw.pack??raw.embalagem??raw.peso??raw.quantidade_embalagem??'').trim().slice(0,55),category:String(raw.category??raw.categoria??'').trim().slice(0,60),url:safeProductUrl(raw.url??raw.link??'',market.id),source,approved:raw.approved===true,checkedAt:raw.checkedAt||new Date().toISOString().slice(0,10)};
 }
 function mergeEntries(existing=[],incoming=[]){const out=[...existing];for(const row of incoming){const at=out.findIndex(e=>e.marketId===row.marketId&&(row.sku&&row.sku===e.sku||row.barcode&&e.barcode===row.barcode));if(at>=0){out[at]={...out[at],...row,approved:out[at].approved||row.approved};}else out.push(row);}return out;}
-function allEntries(personal=[]){const out=[...BUNDLED_PRODUCTS];for(const row of (Array.isArray(personal)?personal:[])){const at=out.findIndex(e=>e.marketId===row.marketId&&(row.sku&&row.sku===e.sku||row.barcode&&row.barcode===e.barcode));if(at<0)out.push(row);else out[at]={...out[at],...row};}return out;}
+const VERIFIED_PACKSHOTS=Object.freeze((globalThis.LumoCatalogPackshots||[]).map(
+ ([sku,barcode,name,brand,url,imageUrl,requiresPackagingCheck])=>({
+  marketId:sku?'muffato':'outro',sku,barcode:gtinKey(barcode),name,brand,url,imageUrl,requiresPackagingCheck,
+  source:sku?'Catálogo do Super Muffato':'Referência externa conferida'
+ })));
+const VERIFIED_PHOTOS_BY_GTIN=new Map(VERIFIED_PACKSHOTS.filter(row=>row.barcode).map(row=>[row.barcode,row]));
+function allEntries(personal=[]){const out=mergeEntries(BUNDLED_PRODUCTS,VERIFIED_PACKSHOTS);for(const row of (Array.isArray(personal)?personal:[])){const at=out.findIndex(e=>e.marketId===row.marketId&&(row.sku&&row.sku===e.sku||row.barcode&&row.barcode===e.barcode));if(at<0)out.push(row);else out[at]={...out[at],...row};}return out;}
 function browseCatalog(query='',marketId='',entries=[],limit=70){
  const q=normalize(query),words=q.split(' ').filter(Boolean),rows=[...allEntries(entries)];
  const filtered=rows.filter(e=>!marketId||e.marketId===marketId);
@@ -1471,6 +1477,28 @@ function browseCatalog(query='',marketId='',entries=[],limit=70){
    return {e,score:all?words.length*3+(n.startsWith(q)?4:0):0};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.e.name.localeCompare(b.e.name,'pt-BR'));
  return candidates.slice(0,limit).map(x=>x.e);
+}
+function muffatoProduct([name,sku,ean,brand,category,path]){
+ const barcode=gtinKey(ean);
+ const photo=VERIFIED_PHOTOS_BY_GTIN.get(barcode)||VERIFIED_PACKSHOTS.find(row=>!row.barcode&&row.sku===sku);
+ const url=safeProductUrl('https://www.supermuffato.com.br/'+path,'muffato');
+ return {name,sku,barcode,brand,category,url,imageUrl:photo?.imageUrl||'',source:'Super Muffato'};
+}
+function searchMuffatoIndex(rows,query){
+ const text=normalize(query),words=text.split(' ').filter(Boolean);
+ if(!text||!Array.isArray(rows))return [];
+ const found=new Map();
+ function add(entry){
+  const {name,brand,category,sku,barcode}=entry;
+  const reference=normalize([name,brand,category,sku,barcode].join(' '));
+  if(!words.every(word=>reference.includes(word)))return;
+  const score=sku===text||barcode===text?2:Number(normalize(name).startsWith(text));
+  const key=sku||entry.url;
+  if(!found.has(key)||found.get(key).score<score)found.set(key,{...entry,score});
+ }
+ for(const entry of VERIFIED_PACKSHOTS)if(entry.marketId==='muffato')add(entry);
+ for(const row of rows)add(muffatoProduct(row));
+ return [...found.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'pt-BR')).slice(0,40);
 }
 function suggestByName(item,{marketId='',entries=[],mappings=[]}={}){
  const n=normalize(item?.originalName||item?.name);if(n.length<6)return null;
@@ -1491,10 +1519,10 @@ function findMatch(item,{marketId='',entries=[],mappings=[]}={}){
  // Por SKU, o mercado é parte obrigatória da chave. EAN é global.
  const all=[...mappings.filter(x=>x.approved),...entries,...MUFFATO_REFERENCES];
  let row=null,method='';
- if(sku&&marketId&&mid!=='outro'){row=all.find(x=>x.marketId===mid&&x.sku===sku);if(row)method='Código interno da rede';}
+ if(sku&&marketId&&mid!=='outro'){row=all.find(x=>x.marketId===mid&&x.sku===sku&&(!barcode||!x.barcode||x.barcode===barcode));if(row)method='Código interno da rede';}
  if(!row&&barcode){row=all.find(x=>x.barcode&&x.barcode===barcode);if(row)method='EAN/GTIN';}
  if(!row)return null;
- return {entry:{...row},method,difference:mismatch(item,row),approved:!!row.approved,source:row.source,confidence:'código exato'};
+ return {entry:{...row},method,difference:mismatch(item,row)||(row.requiresPackagingCheck&&method==='Código interno da rede'?'Confira a embalagem antes de aceitar.':''),approved:!!row.approved,source:row.source,confidence:'código exato'};
 }
 function applyMatch(item,match){if(!match?.entry)return item;const e=match.entry;return {...item,originalName:item.originalName||item.name,name:e.name,details:[e.brand,e.pack].filter(Boolean).join(' · '),category:e.category||item.category,barcode:item.barcode||'',catalogMatch:{marketId:e.marketId,sku:e.sku||'',barcode:e.barcode||'',source:e.source,matchedBy:match.method,checkedAt:e.checkedAt,approvedAt:new Date().toISOString(),difference:match.difference||'',originalName:item.originalName||item.name,url:e.url||''}};}
 function parseDelimited(text){const src=String(text||'').replace(/^\uFEFF/,'');const first=src.split(/\r?\n/,1)[0];const candidates=[';',',','\t'];const count=c=>{let inside=false,n=0;for(let i=0;i<first.length;i++){if(first[i]==='"')inside=!inside;else if(first[i]===c&&!inside)n++;}return n;};const delimiter=candidates.sort((a,b)=>count(b)-count(a))[0];let field='',row=[],rows=[],quoted=false;for(let i=0;i<src.length;i++){const c=src[i];if(c==='"'){if(quoted&&src[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===delimiter&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&src[i+1]==='\n')i++;row.push(field);if(row.some(x=>String(x).trim()))rows.push(row);row=[];field='';}else field+=c;}row.push(field);if(row.some(x=>String(x).trim()))rows.push(row);if(quoted)throw Error('CSV com aspas incompletas.');if(rows.length<2)throw Error('CSV sem linhas de produtos.');const headers=rows[0].map(h=>normalize(h).replace(/ /g,'_'));return rows.slice(1).map(vals=>Object.fromEntries(headers.map((h,i)=>[h,(vals[i]||'').trim()])));}
@@ -1518,7 +1546,7 @@ async function queryOpenCatalog(barcode,{fetchImpl=typeof fetch==='function'?fet
  }catch(err){lastStatus=err?.name==='AbortError'?'timeout':'unavailable';}finally{clearTimeout(timer);}}
  return {code,product:null,status:lastStatus,at:now};
 }
-return {MARKETS,SOURCES,MUFFATO_REFERENCES,BUNDLED_PRODUCTS,allEntries,browseCatalog,suggestByName,guessMarket,gtinKey,measure,mismatch,marketById,safeProductUrl,searchLink,normalizeEntry,mergeEntries,findMatch,applyMatch,parseDelimited,importCatalog,queryOpenCatalog,CACHE_TTL_MS};
+return {MARKETS,SOURCES,MUFFATO_REFERENCES,BUNDLED_PRODUCTS,VERIFIED_PACKSHOTS,VERIFIED_PHOTOS_BY_GTIN,allEntries,browseCatalog,muffatoProduct,searchMuffatoIndex,suggestByName,guessMarket,gtinKey,measure,mismatch,marketById,safeProductUrl,searchLink,normalizeEntry,mergeEntries,findMatch,applyMatch,parseDelimited,importCatalog,queryOpenCatalog,CACHE_TTL_MS};
 });
 
 </script><script>
@@ -1866,7 +1894,7 @@ function catalogReviewModal(){
   const m=Cat.findMatch(item,{marketId:mid,entries:Cat.allEntries(state.marketProducts),mappings:state.marketMappings})||(mid?Cat.suggestByName(item,{marketId:mid,entries:Cat.allEntries(state.marketProducts),mappings:state.marketMappings}):null);
   const label=item.originalName||item.name;
   const verified=!!(item.catalogMatch||item.muffatoMatch);
-  return `<article class="market-match"><div class="row spread"><div class="flex1"><strong>${esc(label)}</strong><p class="small muted">${item.sku?'SKU '+esc(item.sku)+' · ':''}${item.barcode?'EAN '+esc(item.barcode)+' · ':''}${esc(item.qty)} ${esc(item.unit)} · ${money(item.totalCents??C.lineTotal(item))}</p></div>${verified?'<span class="status-chip">Conferido</span>':''}</div>
+  return `<article class="market-match"><div class="row spread">${m&&!m.difference&&m.confidence==='código exato'?catalogPhoto(m.entry):''}<div class="flex1"><strong>${esc(label)}</strong><p class="small muted">${item.sku?'SKU '+esc(item.sku)+' · ':''}${item.barcode?'EAN '+esc(item.barcode)+' · ':''}${esc(item.qty)} ${esc(item.unit)} · ${money(item.totalCents??C.lineTotal(item))}</p></div>${verified?'<span class="status-chip">Conferido</span>':''}</div>
   ${m?`<div class="market-suggestion"><span class="small muted">${esc(m.method)} · ${esc(catalogMarketName(m.entry.marketId))} · ${esc(m.source||'Referência local')}</span><h4>${esc(m.entry.name)}</h4><p class="small muted">${esc([m.entry.brand,m.entry.pack].filter(Boolean).join(' · '))}</p>${m.difference?`<p class="market-mismatch">${icon('info',15)} ${esc(m.difference)}</p>`:''}<div class="market-match-actions"><button type="button" class="btn btn-primary btn-sm" data-action="catalog-accept" data-index="${i}">${icon('check',15)} Confirmar</button>${m.entry.url?`<button type="button" class="btn btn-soft btn-sm" data-action="catalog-official" data-index="${i}">${icon('external',15)} Ver fonte</button>`:''}</div></div>`:'<p class="small muted mt-14">Sem correspondência segura. Não vamos adivinhar pelo nome parecido.</p>'}
   <div class="market-match-actions"><button type="button" class="btn btn-outline btn-sm" data-action="catalog-search" data-index="${i}">${icon('search',15)} Pesquisar produto</button><button type="button" class="btn btn-soft btn-sm" data-action="catalog-link" data-index="${i}">${icon('plus',15)} Vincular referência</button></div></article>`;
  }).join('');
@@ -1893,11 +1921,15 @@ function marketCatalogSettings(){
  const linked=state.marketMappings?.length||0,total=Cat.allEntries(state.marketProducts).length;
  return `<div class="section-head"><h2>Catálogo do Lumo</h2><span class="status-chip">Pronto para usar</span></div><div class="card market-settings"><div class="row spread"><div><strong>${total} referências já disponíveis</strong><p class="small muted mt-6">Produtos de oito supermercados com EAN e fotos quando disponíveis. Não é necessário importar arquivos.</p></div><span class="catalog-initial-dot" aria-hidden="true">✳</span></div><button type="button" class="btn btn-primary btn-full mt-14" data-action="catalog-browse">${icon('search',18)} Buscar produtos</button><p class="small muted mt-14">${linked} identificação(ões) aprovada(s) por você. O Lumo pesquisa os códigos conhecidos automaticamente ao ler a nota e consulta bases abertas por EAN quando online.</p><details class="market-providers"><summary>Ver cobertura e origem</summary>${Cat.MARKETS.filter(m=>m.id!=='outro').map(m=>`<div class="market-provider-row"><div><strong>${esc(m.name)}</strong><small>Referências verificadas e fotos por URL · cobertura inicial, sem feed integral</small></div><span>${Cat.allEntries(state.marketProducts).filter(x=>x.marketId===m.id).length} itens</span></div>`).join('')}<div class="market-provider-row"><div><strong>Open Food / Beauty / Products Facts</strong><small>Busca por EAN quando online; informações colaborativas e sujeitas a revisão</small></div></div></details><p class="small muted mt-14">Preços online, quando registrados, são referências da data de consulta, não o preço atual da loja e nunca o valor efetivamente pago.</p></div>`;
 }
-let openSearchResults=[];
+let openSearchResults=[],catalogSearchRevision=0;
 const failedProductImageUrls=new Set();
 function imageFromCatalog(entry){
  const raw=String(entry?.imageUrl||entry?.image_front_small_url||'');if(!raw)return '';
- try {const url=new URL(raw);const domains=['edge.osuper.com.br','osuper-ecommerce-condor.s3.sa-east-1.amazonaws.com','osuper-product-vault.s3.sa-east-1.amazonaws.com','muffatosupermercados.vtexassets.com','images.openfoodfacts.org','images.openbeautyfacts.org','images.openproductsfacts.org'];if(url.protocol!=='https:'||!domains.includes(url.hostname)||failedProductImageUrls.has(url.href))return '';return url.href;}catch{return '';}
+ try {
+  const local=/^\.\/catalog\/fotos\/\d{13}\.webp$/.test(raw);
+  const url=local?new URL(raw,location.href):new URL(raw);
+  if(local)return failedProductImageUrls.has(url.href)?'':url.href;
+  const domains=['edge.osuper.com.br','osuper-ecommerce-condor.s3.sa-east-1.amazonaws.com','osuper-product-vault.s3.sa-east-1.amazonaws.com','muffatosupermercados.vtexassets.com','images.openfoodfacts.org','images.openbeautyfacts.org','images.openproductsfacts.org'];if(url.protocol!=='https:'||!domains.includes(url.hostname)||failedProductImageUrls.has(url.href))return '';return url.href;}catch{return '';}
 }
 function catalogPhoto(row){const src=imageFromCatalog(row);return src?`<img class="catalog-product-thumb" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image src="${esc(src)}" width="67" height="67" alt="Foto de ${esc(row.name)}">`:'<span class="catalog-product-placeholder" aria-hidden="true">🛒</span>';}
 
@@ -1954,10 +1986,13 @@ function pumpPhotoLookups(){
 // Exact EAN/GTIN match first. No fuzzy search: a photo from a similar product
 // could mislead the user about the brand, volume or packaging.
 function listProductPhoto(item){
- const barcode=C.barcodeKey(item?.barcode||'');
- const direct=imageFromCatalog(item);if(direct)return direct;
- const references=Cat.allEntries(state.marketProducts);
+ const match=item?.catalogMatch;
+ const confirmedCode=match?.approvedAt&&!match.difference?match.barcode:'';
+ const barcode=Cat.gtinKey(item?.barcode||confirmedCode);
  if(barcode){
+  const verified=imageFromCatalog(Cat.VERIFIED_PHOTOS_BY_GTIN.get(barcode));
+  if(verified)return verified;
+  const references=Cat.allEntries(state.marketProducts);
   const cached=state.catalogLookups?.[barcode]?.product;
   const catalog=state.catalog?.find(x=>C.barcodeKey(x.barcode)===barcode);
   const reference=references.find(x=>C.barcodeKey(x.barcode)===barcode);
@@ -1967,9 +2002,13 @@ function listProductPhoto(item){
   if((!image||staleLookup)&&C.validGTIN(barcode))schedulePhotoLookup(barcode);
   return image;
  }
- const title=C.normalize(item?.name||'');
- const exact=references.find(x=>C.normalize(x.name)===title);
- return imageFromCatalog(exact);
+ // Produce sold by weight has no GTIN. Only show it for a confirmed
+ // Muffato match or an item explicitly added with that exact catalog photo.
+ const produce=Cat.VERIFIED_PACKSHOTS.find(row=>!row.barcode&&(
+  (match?.approvedAt&&!match.difference&&match.marketId==='muffato'&&match.sku===row.sku)||
+  (item?.imageUrl===row.imageUrl&&item?.name===row.name)
+ ));
+ return imageFromCatalog(produce);
 }
 function listProductArtwork(item){
  const src=listProductPhoto(item);
@@ -1985,8 +2024,31 @@ function browseResults(q='',mid=''){
  return `<article class="catalog-browse-card"><div class="catalog-product-inline">${catalogPhoto(x)}<div class="flex1"><div class="row spread"><div class="flex1"><span class="catalog-market-label">${esc(Cat.marketById(x.marketId).name)}</span><h3>${esc(x.name)}</h3><p class="small muted">${esc([x.brand,x.pack].filter(Boolean).join(' · ')||x.category||'Sem detalhes')}</p><p class="tiny muted">${x.sku?'SKU: '+esc(x.sku):'Sem código interno'}${x.barcode?' · EAN: '+esc(x.barcode):''}</p>${snapshot}</div><button class="btn btn-soft btn-sm" data-action="catalog-browse-add" data-index="${index}" aria-label="Adicionar ${esc(x.name)} à lista">${icon('plus',16)}</button></div>${x.url?`<a class="catalog-source" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ver fonte oficial</a>`:''}</div></div></article>`;}).join('')}`;
 }
 function remoteBrowseCards(){
- if(!openSearchResults.length)return '<p>Pesquise para procurar produtos fora da base inicial. A pesquisa aberta não informa em qual supermercado o produto está disponível.</p>';
- return openSearchResults.map((x,i)=>`<article class="catalog-browse-card"><div class="catalog-product-inline">${catalogPhoto(x)}<div class="flex1"><span class="catalog-source-pill">${esc(x.source||'Base aberta')}</span><h3>${esc(x.name)}</h3><p class="small muted">${esc([x.brand,x.pack].filter(Boolean).join(' · '))}</p><p class="tiny muted">EAN ${esc(x.barcode)}</p><button type="button" class="btn btn-soft btn-sm mt-14" data-action="catalog-open-add" data-index="${i}">${icon('plus',16)} Adicionar</button></div></div></article>`).join('');
+ if(!openSearchResults.length)return '<p>Nenhum produto encontrado para essa busca.</p>';
+ return openSearchResults.map((x,i)=>`<article class="catalog-browse-card"><div class="catalog-product-inline">${catalogPhoto(x)}<div class="flex1"><span class="catalog-source-pill">${esc(x.source||'Base aberta')}</span><h3>${esc(x.name)}</h3><p class="small muted">${esc([x.brand,x.pack].filter(Boolean).join(' · '))}</p>${x.barcode?`<p class="tiny muted">EAN ${esc(x.barcode)}</p>`:''}${x.url?`<a class="catalog-source" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ver fonte</a>`:''}<button type="button" class="btn btn-soft btn-sm mt-14" data-action="catalog-open-add" data-index="${i}">${icon('plus',16)} Adicionar</button></div></div></article>`).join('');
+}
+// The public catalog is fetched only when the user explicitly searches Muffato.
+let muffatoIndexRequest;
+async function searchMuffatoCatalog(query){
+ if(!muffatoIndexRequest){
+  muffatoIndexRequest=fetch('./catalog/muffato.json').then(response=>{
+   if(!response.ok)throw Error('Catálogo do Muffato indisponível.');
+   return response.json();
+  }).catch(error=>{muffatoIndexRequest=undefined;throw error;});
+ }
+ const rows=await muffatoIndexRequest;
+ return Cat.searchMuffatoIndex(rows,query);
+}
+async function lookupMuffatoBarcode(barcode){
+ if(!/^https?:$/.test(location.protocol)||!navigator.onLine)return null;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1800);
+ try{
+  const bucket=Number(barcode.slice(-4))%16;
+  const response=await fetch(`./catalog/muffato-ean/${bucket}.json`,{signal:controller.signal});
+  if(!response.ok)return null;
+  const shard=await response.json(),row=shard[barcode];
+  return Array.isArray(row)&&Cat.gtinKey(row[2])===barcode?Cat.muffatoProduct(row):null;
+ }catch{return null;}finally{clearTimeout(timer);}
 }
 async function searchLumoHostedCatalog(query,market=''){
  // A API opcional é hospedada junto do aplicativo. Se ausente, o modo HTML segue com a base embutida.
@@ -1997,7 +2059,7 @@ async function searchLumoHostedCatalog(query,market=''){
   const response=await fetch(u,{signal:controller.signal,headers:{Accept:'application/json'}});
   if(!response.ok||!String(response.headers.get('content-type')||'').includes('application/json'))return null;
   const body=await response.json();if(!Array.isArray(body.products))return null;
-  return body.products.map(x=>({barcode:x.ean||'',name:x.name,brand:x.brand||'',pack:x.pack||'',imageUrl:x.image_url||'',source:Cat.marketById(x.market_id)?.name||'Catálogo do Lumo',category:x.category||'',sku:x.sku||'',url:x.product_url||''}));
+  return body.products.map(x=>({barcode:x.ean||'',name:x.name,brand:x.brand||'',pack:x.pack||'',imageUrl:x.image_url||'',source:Cat.marketById(x.market_id)?.name||'Catálogo do Lumo',category:x.category||'',sku:x.sku||'',url:Cat.safeProductUrl(x.product_url,x.market_id)}));
  }catch{return null;}finally{clearTimeout(timer);}
 }
 async function openFoodFactsSearch(query){
@@ -2007,7 +2069,7 @@ async function openFoodFactsSearch(query){
  for(const [k,v] of Object.entries({search_terms:term,search_simple:'1',action:'process',json:'1',page_size:'24',fields:'code,product_name,product_name_pt,brands,quantity,image_front_small_url,image_front_url'}))u.searchParams.set(k,v);
  try {const response=await fetch(u,{signal:controller.signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error('Serviço indisponível ('+response.status+').');const j=await response.json();return (Array.isArray(j.products)?j.products:[]).map(p=>({barcode:Cat.gtinKey(p.code||''),name:String(p.product_name_pt||p.product_name||'').trim().slice(0,150),brand:String(p.brands||'').slice(0,70),pack:String(p.quantity||'').slice(0,55),imageUrl:p.image_front_small_url||p.image_front_url||'',source:'Open Food Facts'})).filter(p=>p.barcode&&p.name).slice(0,24);}finally{clearTimeout(timer);}
 }
-function catalogBrowseModal(){return `<div class="modal-backdrop"><section class="modal catalog-browse-modal" role="dialog" aria-modal="true" aria-label="Buscar produtos"><div class="modal-handle"></div><div class="row spread mb-20"><div><span class="eyebrow">CATÁLOGO DO LUMO</span><h2 class="modal-title">Buscar produtos</h2></div><button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><p class="small muted mb-20">Referências locais de oito redes. Fotos de servidores oficiais aparecem somente quando você visualiza os itens; se estiver offline, o catálogo ainda abre sem imagens.</p><label class="catalog-picker-label" for="catalog-browse-market">Supermercado</label><select id="catalog-browse-market" class="input"><option value="">Todos os mercados</option>${Cat.MARKETS.filter(x=>x.id!=='outro').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><label class="catalog-picker-label" for="catalog-browse-search">Produto, marca ou EAN</label><input id="catalog-browse-search" class="input" placeholder="Ex.: açúcar, leite, macarrão" autocomplete="off" maxlength="100"><div id="catalog-browse-results" class="catalog-results" aria-live="polite">${browseResults()}</div><section class="catalog-remote-panel"><h3 style="font-weight:650;margin-bottom:4px">Não encontrou?</h3><p>Buscar em uma base aberta de alimentos por nome ou EAN. Os resultados são colaborativos e não garantem estoque em nenhuma rede.</p><button type="button" class="btn btn-outline btn-full mt-14" data-action="catalog-open-search">${icon('search',18)} Buscar mais produtos online</button><div id="catalog-open-results" style="margin-top:12px" aria-live="polite"></div></section><p class="small muted mt-14">Confira o produto antes de adicioná-lo. A foto não é prova de correspondência fiscal e não altera preços pagos.</p></section></div>`;}
+function catalogBrowseModal(){return `<div class="modal-backdrop"><section class="modal catalog-browse-modal" role="dialog" aria-modal="true" aria-label="Buscar produtos"><div class="modal-handle"></div><div class="row spread mb-20"><div><span class="eyebrow">CATÁLOGO DO LUMO</span><h2 class="modal-title">Buscar produtos</h2></div><button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><p class="small muted mb-20">Referências locais de oito redes. Fotos de servidores oficiais aparecem somente quando você visualiza os itens; se estiver offline, o catálogo ainda abre sem imagens.</p><label class="catalog-picker-label" for="catalog-browse-market">Supermercado</label><select id="catalog-browse-market" class="input"><option value="">Todos os mercados</option>${Cat.MARKETS.filter(x=>x.id!=='outro').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><label class="catalog-picker-label" for="catalog-browse-search">Produto, marca ou EAN</label><input id="catalog-browse-search" class="input" placeholder="Ex.: açúcar, leite, macarrão" autocomplete="off" maxlength="100"><div id="catalog-browse-results" class="catalog-results" aria-live="polite">${browseResults()}</div><section class="catalog-remote-panel"><h3 style="font-weight:650;margin-bottom:4px">Não encontrou?</h3><p>Procure pelo nome, marca, SKU do Muffato ou EAN.</p><button type="button" class="btn btn-outline btn-full mt-14" data-action="catalog-muffato-search">${icon('search',18)} Buscar no Muffato</button><button type="button" class="btn btn-outline btn-full mt-14" data-action="catalog-open-search">${icon('search',18)} Buscar mais produtos online</button><div id="catalog-open-results" style="margin-top:12px" aria-live="polite"></div></section><p class="small muted mt-14">Confira o produto antes de adicioná-lo. A foto não é prova de correspondência fiscal e não altera preços pagos.</p></section></div>`;}
 
 function muffatoTarget(){
  if(modalData.from==='draft')return draftReceipt;
@@ -2328,11 +2390,21 @@ case'catalog-accept':{
  applyMarketItem(r,index,match);rememberMarketMatch(item,match.entry);if(mid)r.catalogMarketId=mid;
  await save();render();toast('Identificação confirmada e memorizada. Valores da nota preservados.');break;}
 case'catalog-browse':{modal='catalog-browse';modalData={};render();break;}
+case'catalog-muffato-search':
 case'catalog-open-search':{
- const q=$('#catalog-browse-search')?.value||'',box=$('#catalog-open-results');if(!box)break;
- if(q.trim().length<3){box.textContent='Digite um produto com pelo menos 3 letras.';break;}
- box.textContent='Consultando a base aberta...';el.disabled=true;
- try {const provider=await searchLumoHostedCatalog(q,$('#catalog-browse-market')?.value||'');openSearchResults=provider?.length?provider:await openFoodFactsSearch(q);box.innerHTML=remoteBrowseCards();}catch(err){box.textContent='Não foi possível pesquisar agora. Confira a conexão e tente novamente. '+(err?.message||'');}finally{el.disabled=false;}
+ const q=$('#catalog-browse-search')?.value.trim()||'',box=$('#catalog-open-results');if(!box)break;
+ const revision=++catalogSearchRevision;
+ openSearchResults=[];
+ if(q.length<3){box.textContent='Digite pelo menos 3 letras ou números.';break;}
+ const muffato=action==='catalog-muffato-search';
+ box.textContent=muffato?'Buscando no catálogo do Muffato...':'Consultando a base aberta...';el.disabled=true;
+ try {
+  const provider=muffato?await searchMuffatoCatalog(q):await searchLumoHostedCatalog(q,$('#catalog-browse-market')?.value||'');
+  const results=muffato||provider?.length?provider:await openFoodFactsSearch(q);
+  if(box.isConnected&&revision===catalogSearchRevision){openSearchResults=results;box.innerHTML=remoteBrowseCards();}
+ }catch(err){
+  if(box.isConnected&&revision===catalogSearchRevision)box.textContent='Não foi possível pesquisar agora. Confira a conexão e tente novamente. '+(err?.message||'');
+ }finally{el.disabled=false;}
  break;}
 case'catalog-open-add':{
  const x=openSearchResults[Number(el.dataset.index)];if(!x)return toast('Produto indisponível.');
@@ -3000,7 +3072,13 @@ async function handleCode(code,context){const val=String(code||'').trim();if(!va
  modal='barcode-working';modalData={barcode:val};render();
  const item={name:'',details:'',barcode:val,unitPriceCents:0,category:'Mercearia'};
  try{
+  const reference=await lookupMuffatoBarcode(Cat.gtinKey(canonical));
+  if(modal!=='barcode-working'||modalData.barcode!==val)return;
+  if(reference){
+   modal='item-edit';modalData={...item,name:reference.name,details:reference.brand,category:C.category(reference.name),imageUrl:reference.imageUrl,sourceHint:'EAN encontrado no Super Muffato. Confira a embalagem.'};render();return;
+  }
   const lookup=await Cat.queryOpenCatalog(val,{cache:state.catalogLookups||{},timeoutMs:1200});
+  if(modal!=='barcode-working'||modalData.barcode!==val)return;
   if(lookup.status==='found'&&lookup.product){const product=lookup.product;item.name=product.name;item.details=[product.brand,product.pack].filter(Boolean).join(' · ');item.category=C.category(item.name);item.imageUrl=product.imageUrl||'';item.sourceHint='Fonte: '+product.source+' · dados colaborativos; confirme a embalagem.';
    state.catalogLookups=state.catalogLookups||{};state.catalogLookups[canonical]=lookup;save();toast('Produto encontrado em base aberta. Confira os dados.');
   }else toast(lookup.status==='limited'?'Base aberta limitou consultas. Você pode cadastrar manualmente.':'Código lido, mas sem produto nas bases. Fotografe o rótulo ou informe o nome.');
