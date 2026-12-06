@@ -1968,7 +1968,7 @@ let marketMonth='';
 const marketDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function marketItemCategory(item){
  const existing=String(item.category||'').trim();
- if(item.fiscalManualEdit&&existing&&!['Sem categoria','Outros'].includes(existing))return existing;
+ if(item.fiscalManualEdit&&existing&&existing!=='Sem categoria')return existing;
  const inferred=fiscalCategory([item.name,item.originalName,item.details].filter(Boolean).join(' '));
  if(inferred&&!['Sem categoria','Outros'].includes(inferred))return inferred;
  if(existing&&!['Sem categoria','Outros'].includes(existing))return existing;
@@ -1992,7 +1992,8 @@ function marketOverview(purchases,receipts,today,selected){
  const previous=records.filter(row=>row.date.slice(0,7)===priorId&&(!current||row.date.slice(8,10)<=today.slice(8,10)));
  const categories=new Map();
  for(const row of active.rows){
-  for(const item of row.items||[]){
+  const items=state.purchases.includes(row)?archivedFiscalProducts(row):fiscalItemsForStore(row);
+  for(const item of items){
    const cents=item.totalCents??C.lineTotal(item);
    if(!Number.isFinite(cents)||cents<=0)continue;
    const category=marketItemCategory(item);
@@ -2014,8 +2015,10 @@ function marketCategoryArtwork(purchase,item,index,archived){
 }
 function marketCategoryModal(name){
  const overview=marketOverview(visiblePurchases(),state.receipts,marketDay(),marketMonth);
- const rows=overview.active.rows.flatMap(purchase=>(purchase.items||[]).map((item,index)=>({purchase,item,index})))
-  .filter(({item})=>marketItemCategory(item)===name);
+ const rows=overview.active.rows.flatMap(purchase=>{
+  const items=state.purchases.includes(purchase)?archivedFiscalProducts(purchase):fiscalItemsForStore(purchase);
+  return items.map((item,index)=>({purchase,item,index}));
+ }).filter(({item})=>marketItemCategory(item)===name);
  const total=rows.reduce((sum,{item})=>sum+(item.totalCents??C.lineTotal(item)),0);
  const archived=new Map(overview.active.rows.filter(row=>state.purchases.includes(row)).map(row=>[row.id,archivedFiscalProducts(row)]));
  return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="modal-handle"></div>
@@ -3029,20 +3032,20 @@ function fiscalCategory(name){
   ['Doces e chocolates',/\b(bombom|bombons|chocolate|pacoca|trufa)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
   ['Massas',/\b(macarrao|espaguete|talharim|mac orquidea)\b/],
-  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|desod|gel dental|creme dental|creme skala|papel higienico|fralda|toalha umedecida|lenco umedecido)\b/],
-  ['Higiene e limpeza',/\b(detergente|desinfetante|papel toalha|pap hig|amaciante|amac|lava roupas|lv roup|limpador|tira m|agua sanitaria|sabao|sab po|multiuso)\b/],
+  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|desod|deso r|absorvente|absorv|intimus|gel dental|creme dental|cr dent|pasta de dente|creme skala|cr trat skala|papel higienico|pap hig|fralda|toalha umedecida|toalha tropolino|lenco umedecido)\b/],
+  ['Higiene e limpeza',/\b(detergente|det liq|desinfetante|desinf|esponja|esfrebom|papel toalha|papel toal|amaciante|amac|lava roupas|lv roup|limpador|tira m|agua sanitaria|sabao|sab po|multiuso)\b/],
   ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate|kit heinz)\b/],
   ['Temperos e especiarias',/\b(paprica|tempero|oregano|pimenta|cominho|cebola em flocos|alho em po)\b/],
   ['Conservas',/\b(conserva|champignon|champ incontril|picles|cogumelo|azeitona|palmito|milho verde|ervilha em lata)\b/],
-  ['Bebidas',/\b(refresco|cha|energetico|energ|sprite|refrigerante|vinho|red bull)\b/],
+  ['Bebidas',/\b(refresco|refresc|suco|clight|cha|energetico|energ|sprite|refrigerante|vinho|red bull)\b/],
   ['Óleos e azeites',/\b(oleo|azeite)\b/],
-  ['Biscoitos',/\b(biscoito|bolacha|wafer)\b/],
+  ['Biscoitos',/\b(biscoito|bisc|bolacha|wafer|rosquinha)\b/],
   ['Frios e embutidos',/\b(presunto|mortadela|salame|salsicha|peito de peru)\b/],
-  ['Congelados',/\b(congelad[oa]s?|lasanha|sorvete|hamburguer|batata uai)\b/],
+  ['Congelados',/\b(congelad[oa]s?|lasanha|lasanh|sorvete|hamburguer|hamb|batata uai)\b/],
   ['Carnes',/\b(sassami|file|patinho|acem|costela|picanha|alcatra|maminha|coxao|fraldinha|musculo|cupim|bisteca|pernil|paleta|carne moida|coracao de frango)\b/],
-  ['Laticínios',/\b(requeijao|req lider|queijo|leite fermentado|margarina|bebida lactea|leite condensado)\b/],
-  ['Padaria',/\b(tortilha|tortilla|wrap)\b/],
-  ['Hortifruti',/\b(uva|cenoura|alho|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
+  ['Laticínios',/\b(requeijao|req|queijo|leite|creme de leite|creme lte|cr lte|iogurte|iorgut|iogurt|coalhada|coalh|margarina|marg|bebida lactea|beb lact)\b/],
+  ['Padaria',/\b(pao|tortilha|tortilla|wrap)\b/],
+  ['Hortifruti',/\b(uva|cenoura|alho|repolho|banana|batata|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
  ];
  const generic=C.category(name);
  const fallback=generic==='Mercearia'&&!/\b(arroz|feijao|sal|acucar|farinha|macarrao|aveia|milho|farofa|fuba)\b/.test(n)?'Outros':generic;
