@@ -1929,7 +1929,7 @@ async function load(){
  document.title=B.name+' · Listas e compras';const meta=$('meta[name=theme-color]');if(meta)meta.content=state.settings.accentColor;
  document.body.dataset.theme=state.theme==='dark'?'dark':'light';render();
  window.LumoLegacy={getState:()=>state,activeListId:()=>activeList()?.id,waitForLocalSave:async()=>{if(saveInFlight)await saveInFlight;if(saveLastError)throw Error('Não foi possível confirmar o salvamento local; nuvem interrompida até resolver o armazenamento.');},shareText:()=>shareList(),applyRemote:(mutator)=>{window.__lumoApplyingCloud=true;try{mutator(state);save();render();}finally{window.__lumoApplyingCloud=false;}}};
- window.dispatchEvent(new Event('lumo:legacy-loaded'));
+ window.dispatchEvent(new Event('lumo:legacy-loaded'));void loadHistoryCatalog();
  if('serviceWorker'in navigator&&location.protocol!=='file:'&&window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 // Serialize no more than one IDB write at a time. Avoid cloning all receipts/photos
@@ -1948,7 +1948,7 @@ function save(){
  return saveInFlight;
 }
 function change(cb){cb();save();render();}
-function go(to,data){stopScan();receiptBarcodeTarget=null;modal=null;filter='';view=to;state.lastView=to;if(data?.listId){listId=data.listId;state.activeListId=listId;}if(data?.purchaseId)purchaseId=data.purchaseId;if(data?.receiptId)receiptId=data.receiptId;if(to==='purchase'&&!listId){listId=state.activeListId||state.lists[0]?.id||null;}save();render();window.scrollTo({top:0,behavior:'instant'});if(to==='purchase-detail')void enrichArchivedPurchase(purchaseId);}
+function go(to,data){stopScan();receiptBarcodeTarget=null;modal=null;filter='';view=to;state.lastView=to;if(data?.listId){listId=data.listId;state.activeListId=listId;}if(data?.purchaseId)purchaseId=data.purchaseId;if(data?.receiptId)receiptId=data.receiptId;if(to==='purchase'&&!listId){listId=state.activeListId||state.lists[0]?.id||null;}save();render();window.scrollTo({top:0,behavior:'instant'});if(to==='purchase-detail')void enrichArchivedPurchase(purchaseId);if(['home','history','list','purchase'].includes(to))void loadHistoryCatalog();}
 function activeList(){return state.lists.find(l=>l.id===(listId||state.activeListId))||state.lists[0]||null;}
 let swipePending=null;
 function itemsFor(id){return state.items.filter(x=>x.listId===id&&x.id!==swipePending?.id);}
@@ -2098,6 +2098,18 @@ function listPriceReferences(items){
   if(ref)estimates.set(item.id,{...ref,exact:Boolean(exact)});
  }
  return estimates;
+}
+// Compare only the same validated EAN and unit; a matching name alone is a suggestion.
+function exactHistoricalPrice(item){
+ const barcode=productPhotoCode(item),unit=priceUnit(item.unit);
+ if(!barcode||!unit)return null;
+ const series=historicalPriceSeries({includeSingle:true}).find(row=>productPhotoCode(row.item)===barcode&&priceUnit(row.item.unit)===unit&&!Cat.mismatch(item,{name:row.item.originalName||row.item.name}));
+ return series?.prices?.[0]||null;
+}
+function priceComparisonText(current,previous){
+ if(!Number.isFinite(current)||current<=0||!Number.isFinite(previous)||previous<=0)return 'Informe o preço para comparar com a última compra.';
+ const delta=current-previous;
+ return delta===0?'Mesmo preço da última compra':`${delta>0?'Mais caro':'Mais barato'}: ${money(Math.abs(delta))} no preço unitário em relação à última compra`;
 }
 function estimatedListTotal(items,estimates){
  const covered=items.filter(item=>item.unitPriceCents||estimates.has(item.id));
@@ -2856,10 +2868,12 @@ function listIconPicker(selected='🛍️'){
 function formModal(title,inner,submit='Salvar',other='Cancelar',id='modal-form'){return `<div class="modal-backdrop" role="presentation" data-action="close-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-handle"></div><div class="row spread mb-20"><h2 class="modal-title" style="margin:0">${esc(title)}</h2><button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div><form data-form="${id}">${inner}<div class="modal-actions"><button type="button" class="btn btn-soft" data-action="close-modal">${esc(other)}</button><button type="submit" class="btn btn-primary">${esc(submit)}</button></div></form></section></div>`;}
 let labelCandidates=[],labelOrigin={};
 function modalHTML(){const d=modalData,li=state.lists.find(x=>x.id===d.id),it=state.items.find(x=>x.id===d.id),p=state.purchases.find(x=>x.id===d.id),rec=state.receipts.find(x=>x.id===d.id);switch(modal){case'list-edit':return formModal(li?'Editar lista':'Nova lista',`${field('Nome da lista','name',li?.name||'', 'text','required maxlength="80" autofocus')}${listIconPicker(li?.icon||'🛍️')}${li?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-list" data-id="${li.id}">${icon('trash')} Excluir lista</button>`:''}`,li?'Salvar lista':'Criar lista','Cancelar','list-edit');
-case'price-quick':{const estimate=it&&!it.unitPriceCents?listPriceReferences([it]).get(it.id):null;return it?formModal('Preço de '+it.name,
+case'price-quick':{const estimate=it&&!it.unitPriceCents?listPriceReferences([it]).get(it.id):null;const comparison=it?exactHistoricalPrice(it):null;return it?formModal('Preço de '+it.name,
   (estimate?`<p class="small muted mb-14">${estimate.exact?'Último preço pago':'Preço de referência'} · ${money(estimate.cents)}/${esc(it.unit)} · ${esc(fmtDate(estimate.date))}${estimate.exact?'':'<br>'+esc(estimate.label)}</p>`:'')+
   (d.addToCart?`<p class="small muted mb-14">Quantidade da lista: ${qtyDisplay(it.qty)} ${esc(it.unit)}</p>`:'')+
   field('Preço unitário (R$)','price',it.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99" required autofocus')+
+  (comparison?`<p class="small muted mb-14" data-price-comparison data-reference-cents="${comparison.cents}">${esc(priceComparisonText(it.unitPriceCents,comparison.cents))}</p>`:'')+
+  (estimate?`<button type="button" class="btn btn-outline btn-full mb-14" data-action="use-historical-price" data-cents="${estimate.cents}">Usar valor de referência · ${money(estimate.cents)}</button>`:'')+
   (d.addToCart?`<button type="button" class="btn btn-outline btn-full mb-14" data-action="market-add-without-price" data-id="${esc(it.id)}">Colocar no carrinho sem editar preço</button>`:'<button type="button" class="btn btn-outline btn-full mb-14" data-action="price-quick-details">Editar dados do produto</button>'),
   d.addToCart?'Salvar e colocar no carrinho':'Salvar preço','Cancelar','price-quick'):'';}
  case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${!it?scanProductPreview(d):''}${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Congelados','Pets','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
@@ -3205,8 +3219,32 @@ async function enrichArchivedPurchase(id,{manual=false}={}){
   if(manual)toast('O catálogo não respondeu. Tente novamente em instantes.');
  }finally{archivedEnrichmentPending.delete(id);}
 }
+// Keep only catalog entries for SKUs present in the user's saved receipts in memory.
+const historyCatalogEntries=new Map();
+let historyCatalogSignature='',historyCatalogPending=false;
+async function loadHistoryCatalog(){
+ if(historyCatalogPending||navigator.onLine===false)return;
+ const rows=[...state.receipts,...state.purchases].filter(row=>catalogMarketForReceipt(row)==='muffato');
+ const items=rows.flatMap(row=>row.items||[]).filter(item=>String(item.sku||'').trim());
+ const signature=[...new Set(items.map(item=>String(item.sku)))].sort().join(',');
+ if(!signature||signature===historyCatalogSignature)return;
+ historyCatalogPending=true;
+ try{
+  const entries=await fiscalMuffatoEntries(items);
+  if(!entries.length)return;
+  historyCatalogSignature=signature;
+  for(const entry of entries)historyCatalogEntries.set(String(entry.sku),entry);
+  // Do not interrupt a form or scrolling inside a modal while results load.
+  if(modal==='market-category'){
+   const panel=document.querySelector('[role="dialog"]'),scroll=panel?.scrollTop||0;
+   render();const updated=document.querySelector('[role="dialog"]');if(updated)updated.scrollTop=scroll;
+  }else if(!modal&&['home','history','list','purchase'].includes(view)&&!document.activeElement?.matches('input,textarea,select')){
+   const top=window.scrollY;render();window.scrollTo({top,behavior:'instant'});
+  }
+ }finally{historyCatalogPending=false;}
+}
 function fiscalCatalogEntries(){
- return [...(state.marketMappings||[]).filter(x=>x.approved),...Cat.allEntries(state.marketProducts),...Cat.MUFFATO_REFERENCES,...(state.catalog||[])];
+ return [...(state.marketMappings||[]).filter(x=>x.approved),...historyCatalogEntries.values(),...Cat.allEntries(state.marketProducts),...Cat.MUFFATO_REFERENCES,...(state.catalog||[])];
 }
 async function enrichFiscalProducts(receipt){
  const marketId=catalogMarketForReceipt(receipt);
@@ -3611,6 +3649,11 @@ case'market-add-without-price':{
  const item=state.items.find(row=>row.id===id);
  if(!item||item.id!==modalData.id||!modalData.addToCart)break;
  change(()=>{item.status='bought';item.updatedAt=now();});closeModal();toast('Adicionado ao carrinho.');break;
+}
+case'use-historical-price':{
+ const input=document.querySelector('form[data-form="price-quick"] input[name="price"]'),cents=Number(el.dataset.cents);
+ if(input&&Number.isSafeInteger(cents)&&cents>0){input.value=(cents/100).toFixed(2).replace('.',',');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}
+ break;
 }
 case'price-quick':showModal('price-quick',{id});break;
 case'edit-item':{
@@ -4396,6 +4439,11 @@ function filterFiscalItems(section){
  section.querySelector('[data-fiscal-count]').textContent=query||onlyMissing?(count?count+' produtos':'Nenhum produto encontrado'):'';
 }
 function inputEvent(e){
+ if(e.target.matches('form[data-form="price-quick"] input[name="price"]')){
+  const panel=e.target.form.querySelector('[data-price-comparison]');
+  if(panel){const value=String(e.target.value||'').trim();panel.textContent=priceComparisonText(/^\d{1,7}(?:[,.]\d{1,2})?$/.test(value)?C.toCents(value):0,Number(panel.dataset.referenceCents));}
+  return;
+ }
  if(e.target.matches('form[data-form="quick-add"] input[name="text"]')){updateQuickProductMatches(e.target);return;}
 
  if(e.target.hasAttribute('data-fiscal-filter')){filterFiscalItems(e.target.closest('.fiscal-items'));return;}
