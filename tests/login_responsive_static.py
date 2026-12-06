@@ -29,8 +29,8 @@ async def main():
    gate=page.locator('#lumo-identity-gate')
    assert await gate.is_visible(), f'{name}: gate hidden'
    assert await page.locator('#lumo-gate-title').is_visible(),f'{name}: introduction invisible'
-   bg=await page.locator('.lumo-gate-story').evaluate('el=>getComputedStyle(el).backgroundImage')
-   assert 'login-mercado.webp' in bg, f'{name}: photo is absent'
+   bg=await page.locator('.lumo-gate').evaluate('el=>getComputedStyle(el).backgroundColor')
+   assert bg=='rgb(16, 23, 34)', f'{name}: entry styling missing'
    cta=page.locator('#lumo-login-google')
    assert await cta.is_visible(),f'{name}: Google sign-in not visible'
    assert await cta.is_enabled(),f'{name}: button unexpectedly disabled'
@@ -44,7 +44,7 @@ async def main():
    if name in ('S23','S25_FE'):
     assert button['y']+button['height']<=height+15,f'{name}: CTA must be immediately reachable'
    if name.startswith('Tab_A11'):
-    columns=await page.locator('.lumo-gate-shell').evaluate(
+    columns=await page.locator('.lumo-gate-main').evaluate(
      'el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')
     assert columns==2,f'{name}: tablet should show two balanced columns'
    assert not errors,f'{name}: script errors {errors}'

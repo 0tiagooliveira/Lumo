@@ -42,10 +42,8 @@ async def main():
             # Verify the actual LIVE computed layout. A visible button alone did
             # not detect a missing stylesheet on the user's Galaxy tablet.
             assert await page.locator('#lumo-gate-title').is_visible(),f'{label}: title hidden'
-            background=await page.locator('.lumo-gate-story').evaluate('el=>getComputedStyle(el).backgroundImage')
-            assert 'login-mercado.webp' in background, f'{label}: login photo missing'
-            photo=await context.request.get(URL+'assets/login-mercado.webp',timeout=20000)
-            assert photo.ok and photo.headers.get('content-type','').startswith('image/'), f'{label}: login photo unavailable'
+            background=await page.locator('.lumo-gate').evaluate('el=>getComputedStyle(el).backgroundColor')
+            assert background=='rgb(16, 23, 34)', f'{label}: entry styling missing'
             btn=await page.locator('#lumo-login-google').bounding_box()
             assert btn and btn['height']>=50,f'{label}: Google button not accessible'
             assert btn['y']+btn['height']<=height+18,f'{label}: Google button below viewport'
