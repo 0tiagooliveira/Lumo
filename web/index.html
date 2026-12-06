@@ -2878,11 +2878,7 @@ case'paste-preview':{
 case'paste-list':return formModal('Colar uma lista',`<p class="small muted mb-20">Cole um produto por linha. Exemplos: <strong>2 leite</strong>, <strong>3 kg arroz</strong>, <strong>banana</strong>. Os itens serão adicionados juntos.</p><div class="form-field"><label for="paste-text">Produtos</label><textarea class="input" rows="9" name="paste" id="paste-text" placeholder="2 leite\n3 pão\nArroz\nBanana" required autofocus></textarea></div>`,'Adicionar produtos','Cancelar','paste-list');
 case'finish':{const bought=activeItems().filter(x=>x.status==='bought');return formModal('Conferir e concluir compra',`<div class="soft-card mb-20"><div class="eyebrow">NO CARRINHO</div><div class="display mt-6">${money(C.listTotal(bought))}</div><p class="small muted">${bought.length} produtos marcados como comprados</p></div>${field('Nome do estabelecimento','store','','text','required maxlength="120" placeholder="Ex.: Supermercado" autofocus')}${field('Data','date',todayLocal(),'date','required')}${selectField('Forma de pagamento','payment',['Não informado','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],'Não informado')}${field('Desconto total em R$','discount','0','text','inputmode="decimal"')}${field('Observação','note','','text','maxlength="200"')}<div class="banner mb-20">Ao concluir, salvaremos uma cópia dos itens e valores no histórico. Você poderá corrigir os dados depois.</div>`,'Salvar compra','Voltar','finish');}
 case'purchase-edit':return formModal('Corrigir compra',`${field('Estabelecimento','store',p?.store||'', 'text','required')}${field('Data','date',p?.date||'','date','required')}${selectField('Pagamento','payment',['Não informado','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Vale-alimentação','Outro'],p?.payment||'Não informado')}${field('Total pago em R$','total',p?(p.totalCents/100).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}${field('Desconto em R$','discount',p?(p.discountCents/100).toFixed(2).replace('.',','):'0','text','inputmode="decimal"')}${field('Observação','note',p?.note||'','text')}`,'Salvar correção','Cancelar','purchase-edit');
-case'purchase-item':{const item=p?.items?.[Number(d.index)];return formModal('Corrigir item do histórico',`<div class="card mb-14">
- <label class="small bold" for="purchase-item-packaging">Foto da embalagem</label>
- <input id="purchase-item-packaging" class="input mt-6" type="file" accept="image/*">
- <p class="tiny muted mt-6" data-packaging-status role="status">${item?.packagingPhoto?'Foto já salva.':'Adicione uma foto da câmera ou da galeria.'}</p>
- </div>${field('Descrição','name',item?.name||'','text','required')}${selectField('Categoria','category',FISCAL_CATEGORIES,item?.category||'Sem categoria')}${field('Código de barras (EAN/GTIN)','barcode',productPhotoCode(item),'text','inputmode="numeric" maxlength="14"')}${field('Quantidade','qty',item?.qty||1,'number','step="any" min="0.001"')}${field('Unidade','unit',item?.unit||'un')}${field('Preço unitário R$','price',String(((item?.unitPriceCents||0)/100).toFixed(2)).replace('.',','),'text','inputmode="decimal"')}${field('Total da linha R$','total',String(((item?.totalCents??C.lineTotal(item))/100).toFixed(2)).replace('.',','),'text','inputmode="decimal"')}`,'Salvar correção','Cancelar','purchase-item');}
+case'purchase-item':{const item=p?.items?.[Number(d.index)];return formModal('Corrigir item do histórico',`${field('Descrição','name',item?.name||'','text','required')}${selectField('Categoria','category',FISCAL_CATEGORIES,item?.category||'Sem categoria')}${field('Código de barras (EAN/GTIN)','barcode',productPhotoCode(item),'text','inputmode="numeric" maxlength="14"')}${field('Quantidade','qty',item?.qty||1,'number','step="any" min="0.001"')}${field('Unidade','unit',item?.unit||'un')}${field('Preço unitário R$','price',String(((item?.unitPriceCents||0)/100).toFixed(2)).replace('.',','),'text','inputmode="decimal"')}${field('Total da linha R$','total',String(((item?.totalCents??C.lineTotal(item))/100).toFixed(2)).replace('.',','),'text','inputmode="decimal"')}`,'Salvar correção','Cancelar','purchase-item');}
 case'confirm':return formModal(d.title||'Confirmar',`<p class="mb-20">${esc(d.description||'Tem certeza?')}</p><div class="banner error mb-20">Esta ação não pode ser desfeita sem um backup.</div>`,d.button||'Apagar','Cancelar','confirm');
 case'profile':return formModal('Seu nome',`${field('Como quer ser chamado(a)?','name',state.userName,'text','maxlength="50" autofocus')}`,'Salvar','Cancelar','profile');
 case'fiscal-paste':return formModal('Importar produtos da consulta',`<p class="small muted mb-14">Cole o texto da página oficial com os produtos. Se copiar for difícil no celular, volte e use Importar PDF: na Fazenda, toque em Imprimir → Salvar como PDF.</p><div class="form-field"><label for="fiscal-content">Texto copiado da consulta pública</label><textarea class="input fiscal-paste-field" id="fiscal-content" name="content" rows="10" required placeholder="DOCUMENTO AUXILIAR DA NOTA FISCAL...&#10;Produto (Código: 123)&#10;Qtde.: 2 UN: UN Vl. Unit.: 4,49 | Vl. Total 8,98"></textarea></div><p class="tiny muted">O processamento ocorre neste navegador. O texto completo não é guardado. Não informe senhas nem cole dados de outra pessoa.</p>`,'Analisar produtos','Cancelar','fiscal-paste');
@@ -3841,7 +3837,6 @@ case'paste-confirm':{
 case'finish':{let bought=activeItems().filter(i=>i.status==='bought');if(!bought.length)return toast('Marque ao menos um item no carrinho.');let p;change(()=>{const discount=C.toCents(x.discount);p={id:uid(),listId:activeList().id,store:x.store.trim(),date:x.date,payment:x.payment,note:x.note||'',discountCents:discount,totalCents:Math.max(0,C.listTotal(bought)-discount),items:C.clone(bought).map(i=>({...i,originalName:i.name,totalCents:C.lineTotal(i)})),createdAt:now(),receiptId:null};state.purchases.push(p);});closeModal();go('purchase-detail',{purchaseId:p.id});confirmAt(window.innerWidth/2,Math.min(window.innerHeight*.38,340),true);toast('Compra guardada no histórico! 🧡');void 0;break;}
 case'purchase-edit':{change(()=>{const p=state.purchases.find(i=>i.id===modalData.id);if(!p)return;Object.assign(p,{store:x.store.trim(),date:x.date,payment:x.payment,totalCents:C.toCents(x.total),discountCents:C.toCents(x.discount),note:x.note,updatedAt:now()});});closeModal();toast('Compra corrigida.');break;}
 case'purchase-item':{
- if(modalData.packagingTicket)return toast('Aguarde a foto ficar pronta.');
  const barcode=String(x.barcode||'').trim();
  const code=Cat.gtinKey(barcode);
  if(barcode&&!code)return toast('Confira o código de barras. Ele não é um EAN/GTIN válido.');
@@ -3852,7 +3847,6 @@ case'purchase-item':{
    Object.assign(item,{imageUrl:'',fiscalProductMatch:null,catalogMatch:null,muffatoMatch:null});
    delete item.packagingPhoto;
   }else if(!code&&C.normalize(item.name)!==C.normalize(x.name))delete item.packagingPhoto;
-  if(modalData.packagingPhoto)item.packagingPhoto=modalData.packagingPhoto;
   Object.assign(item,{name:x.name.trim(),barcode:code,fiscalManualEdit:true,category:x.category||item.category,
    qty:Number(x.qty),unit:x.unit,unitPriceCents:C.toCents(x.price),totalCents:C.toCents(x.total)});
   p.updatedAt=now();
@@ -3942,23 +3936,7 @@ async function recognizeProductLabel(file){
  if(!labelCandidates.length)throw Error('A foto não mostrou um nome legível. Tente outra foto ou digite manualmente.');
  modal='label-candidates';render();toast('Encontrei sugestões. Confirme a correta.');
 }
-async function handleFile(e){const target=e.target,id=target?.id,file=target?.files?.[0];if(['scanner-file','scanner-capture','file-image-upload','file-qr-camera'].includes(id))scannerMediaPickerPending=false;if(!file)return;try{if(id==='purchase-item-packaging'){
- const draft=modalData;
- const ticket=Symbol();
- draft.packagingTicket=ticket;
- const status=document.querySelector('[data-packaging-status]');
- if(status)status.textContent='Preparando foto…';
- try{
-  if(file.size>20000000)throw Error('Escolha uma foto com até 20 MB.');
-  const photo=await shrinkImage(file,360);
-  if(photo.length>190000||!photo.startsWith('data:image/jpeg;base64,'))throw Error('Não foi possível compactar a foto.');
-  if(modalData!==draft||draft.packagingTicket!==ticket)return;
-  draft.packagingPhoto=photo;
-  if(status)status.textContent='Foto pronta. Toque em Salvar correção.';
- }catch(err){
-  if(modalData===draft&&draft.packagingTicket===ticket&&status)status.textContent=err.message||'Não foi possível ler a foto.';
- }finally{if(draft.packagingTicket===ticket)delete draft.packagingTicket;}
-}else if(id==='product-label-photo'){await recognizeProductLabel(file);}
+async function handleFile(e){const target=e.target,id=target?.id,file=target?.files?.[0];if(['scanner-file','scanner-capture','file-image-upload','file-qr-camera'].includes(id))scannerMediaPickerPending=false;if(!file)return;try{if(id==='product-label-photo'){await recognizeProductLabel(file);}
 else if(id==='file-xml'){if(file.size>6_000_000)throw Error('XML maior que 6 MB.');const content=await file.text();prepareFiscalDraft();const parsed=C.parseInvoiceXML(content);if(parsed.key){const fiscal=C.validateAccessKey(parsed.key);parsed.fiscalIssues=fiscal.issues;parsed.fiscalValidFormat=fiscal.valid;}await applyParsedFiscalImport(parsed);}
 else if(id==='file-photo'){if(file.size>14_000_000)throw Error('Foto maior que 14 MB.');const photo=await shrinkImage(file);draftReceipt={id:uid(),source:'Foto do cupom',store:'',date:todayLocal(),totalCents:0,items:[],photo,importedAt:now(),payment:'Não informado'};showModal('receipt-review');await recognizePhoto();}
 else if(['scanner-file','scanner-capture','file-image-upload','file-qr-camera'].includes(id)){
