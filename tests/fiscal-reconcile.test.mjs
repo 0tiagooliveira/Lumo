@@ -40,3 +40,24 @@ test('weights and packages stay distinct; no per-unit delta when units differ',(
  assert.equal(result.rows[0].difference.units,false);
  assert.equal(result.rows[0].difference.unitPrice,null);
 });
+
+test('embalagem indicada na lista evita associar tamanho diferente',()=>{
+ const result=reconcileFiscal([line('Iogurte morango 170g')],[line('Iogurte morango 500g'),line('Iogurte morango 170g')]);
+ assert.equal(result.rows[0].noteIndex,1);
+ assert.equal(result.onlyReceipt.length,1);
+ const equivalent=reconcileFiscal([line('Arroz integral 1 kg')],[line('Arroz integral 1000 g')]);
+ assert.equal(equivalent.rows[0].noteIndex,0);
+});
+
+test('sabores explicitamente diferentes não são associados pelo nome',()=>{
+ const result=reconcileFiscal([line('Suco laranja 1L')],[line('Suco uva 1L')]);
+ assert.equal(result.rows[0].note,null);
+ assert.equal(result.onlyReceipt.length,1);
+});
+
+test('EAN igual e confirmação manual continuam possíveis',()=>{
+ const cart=[line('Iogurte morango 170g','7898171400049')];
+ const note=[line('Iogurte 500g','7898171400049')];
+ assert.equal(reconcileFiscal(cart,note).rows[0].method,'ean');
+ assert.equal(reconcileFiscal([line('Suco laranja')],[line('Suco uva')],{0:0}).rows[0].method,'manual');
+});

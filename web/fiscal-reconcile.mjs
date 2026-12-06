@@ -5,7 +5,36 @@ const equivalent = {parabolizado:'parboilizado', iorgut:'iogurte', fjao:'feijao'
 const tokens = name => [...new Set(normalize(name).replace(/\bsuco em po\b/g,'refresco').split(' ').filter(word=>word&&!stopWords.has(word)&&!/^\d/.test(word)).map(word=>equivalent[word]||word))];
 const unitKey = unit => ({un:'un', unid:'un', und:'un', unidade:'un'}[normalize(unit)] || normalize(unit));
 
+// Do not infer identity from a shared name when both descriptions specify
+// different pack sizes or distinct variants. Missing details remain reviewable.
+function packMeasures(text){
+ const matches=String(text||'').toLowerCase().matchAll(/\b(\d+(?:[.,]\d+)?)\s*(kg|ml|g|l)\b/g);
+ return [...matches].map(([,raw,unit])=>{
+  const n=Number(raw.replace(',','.'));
+  return (unit==='kg'||unit==='g'?'peso:':'volume:')+Math.round(n*(unit==='kg'||unit==='l'?1000:1)*1000)/1000;
+ });
+}
+const variantGroups=[
+ ['morango','uva','laranja','maca','limao','maracuja','abacaxi','pessego','goiaba'],
+ ['integral','desnatado','semidesnatado'],
+ ['preto','carioca','branco']
+];
+function variantConflict(a,b){
+ const left=new Set(normalize(a).split(' ')),right=new Set(normalize(b).split(' '));
+ return variantGroups.some(group=>{
+  const x=group.filter(word=>left.has(word)),y=group.filter(word=>right.has(word));
+  return x.length>0&&y.length>0&&!x.some(word=>y.includes(word));
+ });
+}
+function productDetailConflict(cart,receipt){
+ const names=[receipt.name,...(receipt.aliases||[])];
+ const expected=packMeasures(cart.name),found=names.flatMap(packMeasures);
+ if(expected.length&&found.length&&!expected.some(value=>found.includes(value)))return true;
+ return names.every(name=>variantConflict(cart.name,name));
+}
+
 function nameScore(cart, receipt){
+ if(productDetailConflict(cart,receipt))return 0;
  const a=tokens(cart.name),b=new Set(tokens([receipt.name,...(receipt.aliases||[])].join(' ')));
  if(!a.length)return 0;
  const common=a.filter(word=>b.has(word)).length;
