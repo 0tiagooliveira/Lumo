@@ -940,7 +940,13 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .market-category-item b{white-space:nowrap}
 
 .item-row{touch-action:pan-y;transition:transform .18s ease;will-change:auto}
-.item-row.swiping{transition:none;will-change:transform;box-shadow:-12px 0 0 var(--danger)}
+.swipe-item{position:relative;overflow:hidden;border-radius:19px;margin-bottom:8px;background:#bd3545}
+.swipe-item .item-row{position:relative;margin-bottom:0;z-index:1}
+.swipe-action{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 18px;color:#fff;font-size:14px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none}
+.swipe-action svg{width:20px;height:20px}
+.swipe-item.revealed .swipe-action{opacity:1}
+.item-row.swiping{transition:none;will-change:transform}
+.item-row.swipe-dismiss{transition:transform .22s ease-in,opacity .22s ease-in;pointer-events:none;opacity:0;will-change:transform,opacity}
 #toast:has(.swipe-undo){z-index:850;pointer-events:auto}
 .swipe-undo{border:0;background:transparent;color:#fff;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 8px}
 </style><title>Lumo</title><style id="lumo-entry-critical">
@@ -2098,7 +2104,7 @@ function estimatedListTotal(items,estimates){
 }
 function renderItems(items,mode='list',estimates=new Map()){return items.map((i,index)=>{
  const product=cartPresentation(i),estimate=estimates.get(i.id);
- return `<div class="item-row ${i.status==='bought'?'bought':''} ${i.id===lastAnimatedItemId&&(Date.now()-lastAnimationTime<1500)?'fresh':''}" style="--i:${Math.min(index,8)}" data-item-id="${i.id}"><button class="check-circle ${i.status==='bought'?'checked':''}" data-action="toggle-item" data-id="${i.id}" aria-label="${i.status==='bought'?'Desmarcar':'Marcar como comprado'} ${esc(i.name)}">${i.status==='bought'?icon('check',18):''}</button><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><div class="item-name" title="${esc(product.name)}">${esc(product.name)}</div><div class="item-meta">${esc(product.category)} · ${qtyDisplay(i.qty)} ${esc(i.unit)} ${i.status==='missing'?'· Não tinha':i.status==='later'?'· Depois':''}</div>${estimate&&!estimate.exact&&C.normalize(estimate.label)!==C.normalize(i.name)?`<div class="item-meta">Base: ${esc(estimate.label)}</div>`:''}</div><button type="button" class="item-total lumo-price-tap" data-action="price-quick" data-id="${i.id}" aria-label="Definir preço de ${esc(i.name)}">${i.unitPriceCents?money(C.lineTotal(i)):estimate?money(C.lineTotal({...i,unitPriceCents:estimate.cents})):'—'}<span>${i.unitPriceCents?`${money(i.unitPriceCents)}/${esc(i.unit)}`:estimate?`${estimate.exact?'Histórico':'Referência'} · ${money(estimate.cents)}/${esc(i.unit)}`:'sem preço'}</span></button><button class="mini-btn" data-action="edit-item" data-id="${i.id}" aria-label="Editar ${esc(i.name)}">${icon('edit')}</button></div>`;}).join('');}
+ return `<div class="swipe-item"><div class="swipe-action" aria-hidden="true">${icon('trash',20)} Remover</div><div class="item-row ${i.status==='bought'?'bought':''} ${i.id===lastAnimatedItemId&&(Date.now()-lastAnimationTime<1500)?'fresh':''}" style="--i:${Math.min(index,8)}" data-item-id="${i.id}"><button class="check-circle ${i.status==='bought'?'checked':''}" data-action="toggle-item" data-id="${i.id}" aria-label="${i.status==='bought'?'Desmarcar':'Marcar como comprado'} ${esc(i.name)}">${i.status==='bought'?icon('check',18):''}</button><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><div class="item-name" title="${esc(product.name)}">${esc(product.name)}</div><div class="item-meta">${esc(product.category)} · ${qtyDisplay(i.qty)} ${esc(i.unit)} ${i.status==='missing'?'· Não tinha':i.status==='later'?'· Depois':''}</div>${estimate&&!estimate.exact&&C.normalize(estimate.label)!==C.normalize(i.name)?`<div class="item-meta">Base: ${esc(estimate.label)}</div>`:''}</div><button type="button" class="item-total lumo-price-tap" data-action="price-quick" data-id="${i.id}" aria-label="Definir preço de ${esc(i.name)}">${i.unitPriceCents?money(C.lineTotal(i)):estimate?money(C.lineTotal({...i,unitPriceCents:estimate.cents})):'—'}<span>${i.unitPriceCents?`${money(i.unitPriceCents)}/${esc(i.unit)}`:estimate?`${estimate.exact?'Histórico':'Referência'} · ${money(estimate.cents)}/${esc(i.unit)}`:'sem preço'}</span></button><button class="mini-btn" data-action="edit-item" data-id="${i.id}" aria-label="Editar ${esc(i.name)}">${icon('edit')}</button></div></div>`;}).join('');}
 function marketPendingSections(items,estimates){
  const order=['Hortifruti','Padaria','Carnes','Frios e embutidos','Laticínios','Ovos','Congelados','Mercearia','Massas','Conservas','Temperos e especiarias','Molhos','Óleos e azeites','Biscoitos','Doces e chocolates','Bebidas','Higiene pessoal','Higiene e limpeza','Farmácia'];
  const sections=new Map();
@@ -4404,16 +4410,26 @@ document.addEventListener('pointermove',e=>{
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.active&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){g.vertical=true;return;}
  if(!g.active&&dx>14&&dx>Math.abs(dy)*1.4)g.active=true;
- if(g.active){g.row.style.transform='translateX('+Math.min(Math.max(dx,0),140)+'px)';g.row.classList.add('swiping');}
+ if(g.active){g.row.style.transform='translateX('+Math.min(Math.max(dx,0),g.row.offsetWidth)+'px)';g.row.classList.add('swiping');g.row.parentElement.classList.add('revealed');}
 },{passive:true});
 document.addEventListener('pointerup',e=>{
  const g=swipeGesture;if(!g||g.id!==e.pointerId)return;
  swipeGesture=null;
  const dx=e.clientX-g.x;
- g.row.style.transform='';g.row.classList.remove('swiping');
- if(g.active){swipeSuppressUntil=Date.now()+500;if(dx>=85&&Math.abs(e.clientY-g.y)<Math.abs(dx))removeWithSwipe(g.row.dataset.itemId);}
+ g.row.classList.remove('swiping');
+ if(g.active){
+  swipeSuppressUntil=Date.now()+500;
+  if(dx>=85&&Math.abs(e.clientY-g.y)<Math.abs(dx)){
+   const row=g.row,id=row.dataset.itemId;
+   row.classList.add('swipe-dismiss');
+   row.style.transform='translateX('+(row.offsetWidth+32)+'px)';
+   setTimeout(()=>removeWithSwipe(id),matchMedia('(prefers-reduced-motion: reduce)').matches?0:220);
+   return;
+  }
+ }
+ g.row.style.transform='';g.row.parentElement.classList.remove('revealed');
 },{passive:true});
-document.addEventListener('pointercancel',()=>{if(swipeGesture){swipeGesture.row.style.transform='';swipeGesture.row.classList.remove('swiping');swipeGesture=null;}},{passive:true});
+document.addEventListener('pointercancel',()=>{if(swipeGesture){swipeGesture.row.style.transform='';swipeGesture.row.classList.remove('swiping');swipeGesture.row.parentElement.classList.remove('revealed');swipeGesture=null;}},{passive:true});
 document.addEventListener('click',e=>{if(Date.now()<swipeSuppressUntil&&e.target.closest?.('.item-row')){e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
 window.addEventListener('pagehide',finishSwipeRemoval);
 document.addEventListener('pointermove',e=>{const svg=e.target.closest?.('.mascot-svg:not(.picker-mascot)');if(!svg)return;const r=svg.getBoundingClientRect();const x=Math.max(-2,Math.min(2,(e.clientX-(r.left+r.width/2))/r.width*5));const y=Math.max(-1.5,Math.min(1.5,(e.clientY-(r.top+r.height/2))/r.height*4));const face=svg.querySelector('.mascot-face');if(face){face.style.setProperty('--look-x',x+'px');face.style.setProperty('--look-y',y+'px');}}, {passive:true});
