@@ -938,6 +938,11 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .market-category-item .item-icon{background:#fff}
 .market-category-item small{display:block;margin-top:4px;color:var(--muted)}
 .market-category-item b{white-space:nowrap}
+
+.item-row{touch-action:pan-y;transition:transform .18s ease;will-change:auto}
+.item-row.swiping{transition:none;will-change:transform;box-shadow:-12px 0 0 var(--danger)}
+#toast:has(.swipe-undo){z-index:850;pointer-events:auto}
+.swipe-undo{border:0;background:transparent;color:#fff;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 8px}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Entrada do Lumo. Autenticação em experience-auth.mjs. */
 body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
@@ -1937,7 +1942,8 @@ function save(){
 function change(cb){cb();save();render();}
 function go(to,data){stopScan();receiptBarcodeTarget=null;modal=null;filter='';view=to;state.lastView=to;if(data?.listId){listId=data.listId;state.activeListId=listId;}if(data?.purchaseId)purchaseId=data.purchaseId;if(data?.receiptId)receiptId=data.receiptId;if(to==='purchase'&&!listId){listId=state.activeListId||state.lists[0]?.id||null;}save();render();window.scrollTo({top:0,behavior:'instant'});if(to==='purchase-detail')void enrichArchivedPurchase(purchaseId);}
 function activeList(){return state.lists.find(l=>l.id===(listId||state.activeListId))||state.lists[0]||null;}
-function itemsFor(id){return state.items.filter(x=>x.listId===id);}
+let swipePending=null;
+function itemsFor(id){return state.items.filter(x=>x.listId===id&&x.id!==swipePending?.id);}
 function activeItems(){return itemsFor(activeList()?.id);}
 function closeModal(){
  if(fiscalBatch&&['receipt-loading','receipt-review','fiscal-batch-working','fiscal-batch-result'].includes(modal))fiscalBatch=null;
@@ -4380,6 +4386,55 @@ function inputEvent(e){
 
  if(e.target.hasAttribute('data-fiscal-filter')){filterFiscalItems(e.target.closest('.fiscal-items'));return;}
 if(e.target.id==='scan-zoom'){const track=scanStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),zoom=Number(e.target.value);if(track&&caps?.zoom&&zoom>=caps.zoom.min&&zoom<=caps.zoom.max){void track.applyConstraints({advanced:[{zoom}]}).catch(err=>console.warn('Zoom indisponível',err?.message||err));}return;}if(e.target.id==='catalog-browse-search'){const box=$('#catalog-browse-results');if(box)box.innerHTML=browseResults(e.target.value,$('#catalog-browse-market')?.value||'');return;}if(e.target.id==='custom-color'){const c=colorSafe(e.target.value);document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-light',`color-mix(in srgb,${c} 18%,var(--surface))`);document.documentElement.style.setProperty('--accent-on',rgbContrast(c));const label=document.querySelector('#color-code');if(label)label.textContent=c;const dot=document.querySelector('.color-live-dot');if(dot)dot.style.background=c;}if(e.target.id==='product-search'){const start=e.target.selectionStart;filter=e.target.value;render();const input=$('#product-search');if(input){input.focus();try{input.setSelectionRange(start,start);}catch{}}}}
+let swipeGesture=null,swipeSuppressUntil=0;
+function finishSwipeRemoval(){
+ if(!swipePending)return;
+ const id=swipePending.id;clearTimeout(swipePending.timer);swipePending=null;
+ state.items=state.items.filter(item=>item.id!==id);
+ save();render();
+}
+function undoSwipeRemoval(){
+ if(!swipePending)return;
+ clearTimeout(swipePending.timer);swipePending=null;
+ $('#toast')?.classList.remove('show');render();
+}
+function removeWithSwipe(id){
+ if(swipePending)finishSwipeRemoval();
+ const item=state.items.find(row=>row.id===id);
+ if(!item)return;
+ swipePending={id,timer:setTimeout(finishSwipeRemoval,6000)};
+ render();
+ const el=$('#toast');
+ if(!el){finishSwipeRemoval();return;}
+ clearTimeout(toastTimer);el.replaceChildren();
+ const label=document.createElement('span');label.textContent='Produto removido. ';
+ const undo=document.createElement('button');undo.type='button';undo.textContent='Desfazer';undo.className='swipe-undo';
+ undo.addEventListener('click',undoSwipeRemoval,{once:true});
+ el.append(label,undo);el.classList.add('show');
+ toastTimer=setTimeout(()=>el.classList.remove('show'),6000);
+}
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||!['list','purchase'].includes(view)||modal)return;
+ const row=e.target.closest?.('.item-row[data-item-id]');if(!row)return;
+ swipeGesture={id:e.pointerId,row,x:e.clientX,y:e.clientY,active:false,vertical:false};
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+ const g=swipeGesture;if(!g||g.id!==e.pointerId||g.vertical)return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(!g.active&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){g.vertical=true;return;}
+ if(!g.active&&dx>14&&dx>Math.abs(dy)*1.4)g.active=true;
+ if(g.active){g.row.style.transform='translateX('+Math.min(Math.max(dx,0),140)+'px)';g.row.classList.add('swiping');}
+},{passive:true});
+document.addEventListener('pointerup',e=>{
+ const g=swipeGesture;if(!g||g.id!==e.pointerId)return;
+ swipeGesture=null;
+ const dx=e.clientX-g.x;
+ g.row.style.transform='';g.row.classList.remove('swiping');
+ if(g.active){swipeSuppressUntil=Date.now()+500;if(dx>=85&&Math.abs(e.clientY-g.y)<Math.abs(dx))removeWithSwipe(g.row.dataset.itemId);}
+},{passive:true});
+document.addEventListener('pointercancel',()=>{if(swipeGesture){swipeGesture.row.style.transform='';swipeGesture.row.classList.remove('swiping');swipeGesture=null;}},{passive:true});
+document.addEventListener('click',e=>{if(Date.now()<swipeSuppressUntil&&e.target.closest?.('.item-row')){e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
+window.addEventListener('pagehide',finishSwipeRemoval);
 document.addEventListener('pointermove',e=>{const svg=e.target.closest?.('.mascot-svg:not(.picker-mascot)');if(!svg)return;const r=svg.getBoundingClientRect();const x=Math.max(-2,Math.min(2,(e.clientX-(r.left+r.width/2))/r.width*5));const y=Math.max(-1.5,Math.min(1.5,(e.clientY-(r.top+r.height/2))/r.height*4));const face=svg.querySelector('.mascot-face');if(face){face.style.setProperty('--look-x',x+'px');face.style.setProperty('--look-y',y+'px');}}, {passive:true});
 document.addEventListener('pointerout',e=>{const svg=e.target.closest?.('.mascot-svg:not(.picker-mascot)');if(!svg||svg.contains(e.relatedTarget))return;const face=svg.querySelector('.mascot-face');if(face){face.style.setProperty('--look-x','0px');face.style.setProperty('--look-y','0px');}}, {passive:true});
 document.addEventListener('error',e=>{
