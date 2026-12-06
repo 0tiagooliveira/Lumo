@@ -1948,7 +1948,7 @@ function save(){
  return saveInFlight;
 }
 function change(cb){cb();save();render();}
-function go(to,data){stopScan();receiptBarcodeTarget=null;modal=null;filter='';view=to;state.lastView=to;if(data?.listId){listId=data.listId;state.activeListId=listId;}if(data?.purchaseId)purchaseId=data.purchaseId;if(data?.receiptId)receiptId=data.receiptId;if(to==='purchase'&&!listId){listId=state.activeListId||state.lists[0]?.id||null;}save();render();window.scrollTo({top:0,behavior:'instant'});if(to==='purchase-detail')void enrichArchivedPurchase(purchaseId);if(['home','history','list','purchase'].includes(to))void loadHistoryCatalog();}
+function go(to,data){stopScan();receiptBarcodeTarget=null;modal=null;filter='';photoLookupCount=0;view=to;state.lastView=to;if(data?.listId){listId=data.listId;state.activeListId=listId;}if(data?.purchaseId)purchaseId=data.purchaseId;if(data?.receiptId)receiptId=data.receiptId;if(to==='purchase'&&!listId){listId=state.activeListId||state.lists[0]?.id||null;}save();render();window.scrollTo({top:0,behavior:'instant'});if(to==='purchase-detail')void enrichArchivedPurchase(purchaseId);if(['home','history','list','purchase'].includes(to))void loadHistoryCatalog();}
 function activeList(){return state.lists.find(l=>l.id===(listId||state.activeListId))||state.lists[0]||null;}
 let swipePending=null;
 function itemsFor(id){return state.items.filter(x=>x.listId===id&&x.id!==swipePending?.id);}
@@ -2019,7 +2019,7 @@ function marketCategoryArtwork(purchase,item,index,archived){
   product=fiscalItemPresentation(item,market,Cat.allEntries(state.marketProducts));
  }
  const photo=fiscalDisplayPhoto(product,Boolean(purchase.receiptId)||!state.purchases.includes(purchase));
- return `<span class="item-icon">${listProductArtwork(product,photo.src,photo.kind==='family')}</span>`;
+ return `<span class="item-icon" data-fiscal-photo-code="${esc(productPhotoCode(product))}" data-fiscal-photo-name="${esc(product.name)}" data-fiscal-photo-kind="${esc(photo.kind)}">${listProductArtwork(product,photo.src,photo.kind==='family')}</span>`;
 }
 function marketCategoryModal(name){
  const overview=marketOverview(visiblePurchases(),state.receipts,marketDay(),marketMonth);
@@ -2120,7 +2120,7 @@ function renderItems(items,mode='list',estimates=new Map()){return items.map((i,
  const product=cartPresentation(i),estimate=estimates.get(i.id);
  return `<div class="swipe-item"><div class="swipe-action" aria-hidden="true">${icon('trash',20)} Remover</div><div class="item-row ${i.status==='bought'?'bought':''} ${i.id===lastAnimatedItemId&&(Date.now()-lastAnimationTime<1500)?'fresh':''}" style="--i:${Math.min(index,8)}" data-item-id="${i.id}"><button class="check-circle ${i.status==='bought'?'checked':''}" data-action="toggle-item" data-id="${i.id}" aria-label="${i.status==='bought'?'Desmarcar':'Marcar como comprado'} ${esc(i.name)}">${i.status==='bought'?icon('check',18):''}</button><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><div class="item-name" title="${esc(product.name)}">${esc(product.name)}</div><div class="item-meta">${esc(product.category)} · ${qtyDisplay(i.qty)} ${esc(i.unit)} ${i.status==='missing'?'· Não tinha':i.status==='later'?'· Depois':''}</div>${estimate&&!estimate.exact&&C.normalize(estimate.label)!==C.normalize(i.name)?`<div class="item-meta">Base: ${esc(estimate.label)}</div>`:''}</div><button type="button" class="item-total lumo-price-tap" data-action="price-quick" data-id="${i.id}" aria-label="Definir preço de ${esc(i.name)}">${i.unitPriceCents?money(C.lineTotal(i)):estimate?money(C.lineTotal({...i,unitPriceCents:estimate.cents})):'—'}<span>${i.unitPriceCents?`${money(i.unitPriceCents)}/${esc(i.unit)}`:estimate?`${estimate.exact?'Histórico':'Referência'} · ${money(estimate.cents)}/${esc(i.unit)}`:'sem preço'}</span></button><button class="mini-btn" data-action="edit-item" data-id="${i.id}" aria-label="Editar ${esc(i.name)}">${icon('edit')}</button></div></div>`;}).join('');}
 function marketPendingSections(items,estimates){
- const order=['Hortifruti','Padaria','Carnes','Frios e embutidos','Laticínios','Ovos','Congelados','Mercearia','Massas','Conservas','Temperos e especiarias','Molhos','Óleos e azeites','Biscoitos','Doces e chocolates','Bebidas','Higiene pessoal','Higiene e limpeza','Farmácia'];
+ const order=['Hortifruti','Padaria','Infantil','Pets','Carnes','Frios e embutidos','Laticínios','Ovos','Congelados','Mercearia','Massas','Conservas','Temperos e especiarias','Molhos','Óleos e azeites','Biscoitos','Doces e chocolates','Bebidas','Higiene pessoal','Higiene e limpeza','Farmácia'];
  const sections=new Map();
  for(const item of items){
   const sector=fiscalCategory(cartPresentation(item).name);
@@ -2556,6 +2556,7 @@ function listProductArtwork(item,src=listProductPhoto(item),isFamilyPhoto=false)
 
 // Family photographs illustrate a real package without asserting the item's variant.
 const FISCAL_FAMILY_PHOTOS=Object.freeze([
+ {label:/^(?:lte fer(?:m)? elege|leite fermentado elege) 1(?: 15|15 0)? ?kg$/,file:'referencia-leite-fermentado-elege.webp',detail:'embalagem de referência',source:'https://www.supermercadoindustrial.com.br/p/Leite-Ferm-Elege-Trad-Tam-Familia-1-150G'},
  {label:/^tapioca pinduca 1 ?kg$/,file:'referencia-tapioca-pinduca.webp',source:'https://deliveryunimax.com.br/p/Tapioca-Pinduca-Pacote-1kg'},
  {label:/^pipoca kinino 100 ?g$/,file:'referencia-pipoca-kinino.webp',detail:'sabor a confirmar',source:'https://smpinheirao.com.br/p/Pipoca-para-Micro-Ondas-Popcorn-Kinino-Natural-100g'},
  {label:/^pipoc(?:a)? caldo bom 100 ?g$/,file:'referencia-pipoca-caldobom.webp',detail:'sabor a confirmar',source:'https://www.gugao.com.br/p/pipoca-para-micro-ondas-manteiga-caldo-bom-pacote-100g'},
@@ -2899,7 +2900,7 @@ case'price-quick':{const estimate=it&&!it.unitPriceCents?listPriceReferences([it
   (estimate?`<button type="button" class="btn btn-outline btn-full mb-14" data-action="use-historical-price" data-cents="${estimate.cents}">Usar valor de referência · ${money(estimate.cents)}</button>`:'')+
   (d.addToCart?`<button type="button" class="btn btn-outline btn-full mb-14" data-action="market-add-without-price" data-id="${esc(it.id)}">Colocar no carrinho sem editar preço</button>`:'<button type="button" class="btn btn-outline btn-full mb-14" data-action="price-quick-details">Editar dados do produto</button>'),
   d.addToCart?'Salvar e colocar no carrinho':'Salvar preço','Cancelar','price-quick'):'';}
- case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${!it?scanProductPreview(d):''}${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Laticínios','Carnes','Hortifruti','Higiene e limpeza','Bebidas','Congelados','Pets','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
+ case'item-edit':return formModal(it?'Editar produto':'Adicionar produto',`${!it?scanProductPreview(d):''}${field('Nome','name',it?.name||d.name||'','text','required maxlength="120" autofocus')}${field('Detalhes / marca','details',it?.details||d.details||'','text','maxlength="160"')}${field('Código EAN/GTIN','barcode',it?.barcode||d.barcode||'','text','inputmode="numeric" maxlength="32"')}${d.sourceHint?`<p class="label-fallback-note">${esc(d.sourceHint)}</p>`:''}${(d.barcode||d.sourceHint)?`<p class="label-fallback-note">${d.name?'Confira o nome encontrado antes de salvar.':'EAN identificado, mas produto não encontrado nas bases. Você pode fotografar o nome da embalagem para sugerirmos o cadastro.'}</p><button type="button" class="btn btn-outline btn-full mb-14" data-action="label-photo">${icon('camera',17)} Reconhecer nome pela embalagem</button><input type="file" id="product-label-photo" class="file-control" accept="image/*" capture="environment">`:''}${selectField('Categoria','category',['Mercearia','Padaria','Infantil','Laticínios','Carnes','Hortifruti','Higiene pessoal','Higiene e limpeza','Bebidas','Congelados','Pets','Farmácia','Outros'],it?.category||d.category||C.category(d.name))}<div class="two-cols">${field('Quantidade','qty',it?.qty??d.qty??1,'number','min="0.001" step="any" required')}${selectField('Unidade','unit',['un','kg','g','L','mL','pacote','caixa','dúzia'],it?.unit||d.unit||'un')}</div>${field('Preço unitário (R$)','price',it?.unitPriceCents?String((it.unitPriceCents/100).toFixed(2)).replace('.',','):d.unitPriceCents?String((d.unitPriceCents/100).toFixed(2)).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 4,99"')}${selectField('Situação','status',['pending','bought','missing','later'],it?.status||'pending')}${it?`<button type="button" class="btn btn-danger btn-full mb-20" data-action="delete-item" data-id="${it.id}">${icon('trash')} Excluir este item</button>`:''}`,'Salvar produto','Cancelar','item-edit');
 case'paste-preview':{
  const batch=draftShoppingImport;
  if(!batch)return '';
@@ -3019,13 +3020,14 @@ async function fiscalMuffatoEntries(items){
   });
  }catch{return [];}finally{clearTimeout(timer);}
 }
-const FISCAL_CATEGORIES=['Outros','Mercearia','Padaria','Lanches','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
+const FISCAL_CATEGORIES=['Outros','Infantil','Pets','Mercearia','Padaria','Lanches','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
 function fiscalDisplayName(value){
  const words={MACARR:'Macarrão',COGUMEL:'Cogumelo',REQ:'Requeijão',BISC:'Biscoito',PERDIG:'Perdigão',SASSAMI:'Sassami',HAMB:'Hambúrguer',LASANH:'Lasanha',CATCHUP:'Ketchup',CHA:'Chá',LEAO:'Leão',NESTLE:'Nestlé',PAO:'Pão',PAPAPA:'Papapá',ACUCAR:'Açúcar',OLEO:'Óleo',FEIJAO:'Feijão',CAFE:'Café'};
  const raw=String(value||'').replace(/^(?:#\d+)+#/,'').replace(/\s+Vl\.\s*Total\.?$/i,'').replace(/_+$/,'').trim().replace(/\s+/g,' ');
  if(!/\p{L}/u.test(raw))return 'Descrição incompleta';
  const expansions=[
   [/^FORM INF NINHO 1[ ,.]+2 ?KG$/i,'Fórmula infantil Ninho 1,2 kg'],
+  [/^LTE FER(?:M)? ELEGE 1[ ,.]+15 ?KG$/i,'Leite fermentado Elegê 1,15 kg'],
   [/^MAC(?:ARRA)? D BENTA PEN 500 ?G$/i,'Macarrão penne Dona Benta 500 g'],
   [/^MACARRA D BENTA 500 ?G$/i,'Macarrão Dona Benta 500 g'],
   [/^AZEITON ATALAIA 120 ?G$/i,'Azeitona Atalaia 120 g'],
@@ -3094,11 +3096,13 @@ function fiscalCategory(name){
  const n=C.normalize(name);
  const groups=[
   ['Lanches',/\b(chicken jr|mcnuggets|mcfritas)\b/],
+  ['Infantil',/\b(formula inf(?:antil)?|form inf|papinha|bico nenny|chupeta|mamadeira)\b/],
+  ['Pets',/\b(racao|petisco canino|petisco para caes|bifinho.*(?:caes|cao)|pet shop)\b/],
   ['Farmácia',/\b(medicamento|comprimidos?|capsulas?|paracetamol|dipirona|ibuprofeno|amoxicilina|soro fisiologico|curativo|gaze)\b/],
   ['Doces e chocolates',/\b(bombom|bombons|chocolate|pacoca|trufa)\b/],
   ['Ovos',/\b(ovo|ovos)\b/],
   ['Massas',/\b(macarrao|espaguete|talharim|mac orquidea)\b/],
-  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|desod|deso r|absorvente|absorv|intimus|gel dental|creme dental|cr dent|pasta de dente|creme skala|cr trat skala|papel higienico|pap hig|fralda|toalha umedecida|toalha tropolino|lenco umedecido)\b/],
+  ['Higiene pessoal',/\b(sabonetes?|shampoo|condicionador|desodorante|desod|deso r|absorvente|absorv|intimus|gel dental|creme dental|cr dent|fio dental|fio dent|escova dental|esc dent|enxaguante bucal|pasta de dente|creme skala|cr trat skala|papel higienico|pap hig|fralda|toalha umedecida|toalha tropolino|lenco umedecido)\b/],
   ['Higiene e limpeza',/\b(detergente|det liq|desinfetante|desinf|esponja|esfrebom|papel toalha|papel toal|amaciante|amac|lava roupas|lv roup|limpador|tira m|agua sanitaria|sabao|sab po|multiuso)\b/],
   ['Molhos',/\b(ketchup|molho|mostarda|maionese|extrato de tomate|kit heinz)\b/],
   ['Temperos e especiarias',/\b(paprica|tempero|oregano|pimenta|cominho|cebola em flocos|alho em po)\b/],
@@ -3109,8 +3113,9 @@ function fiscalCategory(name){
   ['Frios e embutidos',/\b(presunto|mortadela|salame|salsicha|peito de peru)\b/],
   ['Congelados',/\b(congelad[oa]s?|lasanha|lasanh|sorvete|hamburguer|hamb|batata uai)\b/],
   ['Carnes',/\b(sassami|file|patinho|acem|costela|picanha|alcatra|maminha|coxao|fraldinha|musculo|cupim|bisteca|pernil|paleta|carne moida|coracao de frango)\b/],
-  ['Laticínios',/\b(requeijao|req|queijo|leite|creme de leite|creme lte|cr lte|iogurte|iorgut|iogurt|coalhada|coalh|margarina|marg|bebida lactea|beb lact)\b/],
+  ['Laticínios',/\b(requeijao|req|queijo|leite|creme de leite|creme lte|cr lte|iogurte|iorgut|iogurt|coalhada|coalh|margarina|marg|bebida lactea|beb lact|lte fer|lte ferm|lte cond)\b/],
   ['Padaria',/\b(pao|tortilha|tortilla|wrap)\b/],
+  ['Mercearia',/\b(fermento|pipoca|pipoc|tapioca|polvilho|fuba|acucar|farinha|aveia|sal|arroz|feijao)\b/],
   ['Hortifruti',/\b(uva|cenoura|alho|repolho|banana|batata|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
  ];
  const generic=C.category(name);
@@ -3726,7 +3731,7 @@ case'unlink-purchase-receipt':{
  if(cart&&receiptPurchaseForCart(cart)){change(()=>{delete cart.unifiedInto;});toast('Carrinho desvinculado.');}
  break;
 }
-case'market-category':showModal('market-category',{category:el.dataset.category});break;
+case'market-category':photoLookupCount=0;showModal('market-category',{category:el.dataset.category});break;
 case'market-category-edit':{
  const index=Number(el.dataset.index);
  if(el.dataset.receipt==='true')showModal('receipt-item-saved',{id,index});
@@ -3879,7 +3884,7 @@ case'reset-all':showModal('confirm',{kind:'reset-all',title:'Apagar tudo?',descr
 } }catch(err){console.error(err);toast('Não foi possível completar esta ação: '+err.message);}}
 function finishOnboarding(){state.onboarded=true;state.theme=onboardDraft.theme;state.goal=onboardDraft.goal;state.settings={...state.settings,mascot:onboardDraft.mascot,accentColor:colorSafe(onboardDraft.accentColor)};const l={id:uid(),name:onboardDraft.listName||'Mercado do mês',icon:'🛒',createdAt:now(),updatedAt:now()};state.lists.push(l);state.activeListId=l.id;listId=l.id;save();view='list';render();confirmAt(window.innerWidth/2,Math.min(window.innerHeight*.35,300),true);toast('Sua primeira lista está pronta!');void 0;}
 async function handleForm(e){const form=e.target.closest('form[data-form]');if(!form)return;e.preventDefault();const type=form.dataset.form,x=getForm(form);try{switch(type){
-case'quick-add':{const quick=C.parseQuick(x.text);if(!quick){toast('Digite o nome de um produto.');return;}change(()=>{const added=addItem(quick);if(added){lastAnimatedItemId=added.item.id;lastAnimationTime=Date.now();}});form.reset();toast(quick.name+' entrou na lista!');void 0;break;}
+case'quick-add':{const quick=C.parseQuick(x.text);if(!quick){toast('Digite o nome de um produto.');return;}const inferred=fiscalCategory(quick.name);if(inferred!=='Outros'&&inferred!=='Sem categoria')quick.category=inferred;change(()=>{const added=addItem(quick);if(added){lastAnimatedItemId=added.item.id;lastAnimationTime=Date.now();}});form.reset();toast(quick.name+' entrou na lista!');void 0;break;}
 case'list-edit':{let newId=modalData.id;const name=String(x.name||'').trim();if(!name)return toast('Informe o nome da lista.');change(()=>{if(newId){Object.assign(state.lists.find(i=>i.id===newId),{name,icon:x.icon,updatedAt:now()});}else{newId=uid();state.lists.push({id:newId,name,icon:x.icon||'🛍️',createdAt:now(),updatedAt:now()});state.activeListId=newId;}});closeModal();go('list',{listId:newId});toast('Lista salva.');break;}
 case'price-quick':{
  const target=state.items.find(i=>i.id===modalData.id);

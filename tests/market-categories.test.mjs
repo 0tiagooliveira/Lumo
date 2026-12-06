@@ -21,3 +21,10 @@ test('escolha manual é preservada, inclusive Outros',()=>{
  assert.equal(ctx.marketItemCategory({name:'Leite',category:'Bebidas',fiscalManualEdit:true}),'Bebidas');
  assert.equal(ctx.marketItemCategory({name:'Leite',category:'Outros',fiscalManualEdit:true}),'Outros');
 });
+
+test('itens da nota recebem categorias específicas, sem perder escolhas manuais',()=>{
+ for(const [name,category] of [['Fórmula infantil','Infantil'],['FORM INF NINHO 1 2 KG','Infantil'],["Fio Dental Johnson's Reach",'Higiene pessoal'],['Fermento em Pó Royal 100g','Mercearia'],['LTE FER ELEGE 1 15 KG','Laticínios'],['Papinha Papapá 100g','Infantil'],['Pipoca Kinino 100g','Mercearia'],['Bifinho Cordeiro New Dots Cães 50g','Pets']]){
+  assert.equal(ctx.fiscalCategory(name),category,name);
+ }
+ assert.equal(ctx.marketItemCategory({name:'Fórmula infantil',category:'Outros',fiscalManualEdit:true}),'Outros');
+});
