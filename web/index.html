@@ -935,6 +935,7 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .market-category-button:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:4px}
 .market-category-track{grid-column:1/-1;display:block}
 .market-category-item{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:14px 0;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--border);font:inherit}
+.market-category-item .item-icon{background:#fff}
 .market-category-item small{display:block;margin-top:4px;color:var(--muted)}
 .market-category-item b{white-space:nowrap}
 </style><title>Lumo</title><style id="lumo-entry-critical">
@@ -1994,15 +1995,28 @@ function marketOverview(purchases,receipts,today,selected){
  }
  return {months,active,current,previousTotal:sum(previous),hasComparison:Boolean(previous.length&&active.rows.length),categories:[...categories].sort((a,b)=>b[1]-a[1])};
 }
+function marketCategoryArtwork(purchase,item,index,archived){
+ let product=item;
+ if(state.purchases.includes(purchase)){
+  product=archived.get(purchase.id)?.[index]||item;
+ }else{
+  const market=catalogMarketForReceipt(purchase);
+  product=fiscalItemPresentation(item,market,Cat.allEntries(state.marketProducts));
+ }
+ const photo=fiscalDisplayPhoto(product,Boolean(purchase.receiptId)||!state.purchases.includes(purchase));
+ return `<span class="item-icon">${listProductArtwork(product,photo.src,photo.kind==='family')}</span>`;
+}
 function marketCategoryModal(name){
  const overview=marketOverview(visiblePurchases(),state.receipts,marketDay(),marketMonth);
  const rows=overview.active.rows.flatMap(purchase=>(purchase.items||[]).map((item,index)=>({purchase,item,index})))
   .filter(({item})=>marketItemCategory(item)===name);
  const total=rows.reduce((sum,{item})=>sum+(item.totalCents??C.lineTotal(item)),0);
+ const archived=new Map(overview.active.rows.filter(row=>state.purchases.includes(row)).map(row=>[row.id,archivedFiscalProducts(row)]));
  return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="modal-handle"></div>
  <div class="row spread"><div><h2 class="modal-title">${esc(name)}</h2><p class="small muted mt-6">${esc(marketMonthLabel(overview.active.id))} · ${rows.length} itens</p></div><button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div>
  <div class="soft-card mt-14"><span class="small muted">Total dos itens</span><div class="display mt-6">${money(total)}</div></div>
  <p class="small muted mt-14">Toque em um item para corrigir a categoria.</p><div class="mt-14">${rows.map(({purchase,item,index})=>`<button type="button" class="market-category-item" data-action="market-category-edit" data-id="${esc(purchase.id)}" data-index="${index}" data-receipt="${state.purchases.includes(purchase)?'false':'true'}">
+ ${marketCategoryArtwork(purchase,item,index,archived)}
  <span class="flex1"><strong>${esc(item.name||item.originalName||'Produto')}</strong><small>${esc(purchase.store||'Compra')} · ${fmtDate(purchase.date)} · ${qtyDisplay(item.qty)} ${esc(item.unit||'un')}</small></span><b>${money(item.totalCents??C.lineTotal(item))}</b></button>`).join('')}</div></section></div>`;
 }
 function marketMonthLabel(id,short=false){
