@@ -2511,7 +2511,16 @@ function listProductPhoto(item){
   const cached=state.catalogLookups?.[barcode]?.product;
   const catalog=state.catalog?.find(x=>C.barcodeKey(x.barcode)===barcode);
   const reference=references.find(x=>C.barcodeKey(x.barcode)===barcode&&imageFromCatalog(x));
-  const image=imageFromCatalog(cached)||imageFromCatalog(catalog)||imageFromCatalog(reference);
+  // Reuse a photo already linked to the same GTIN in an earlier receipt or purchase.
+  // Family/reference images are not an exact match to a particular variant.
+  let image=imageFromCatalog(catalog)||imageFromCatalog(cached)||imageFromCatalog(reference);
+  if(!image){
+   for(const record of [...state.receipts,...state.purchases]){
+    const known=record.items?.find(row=>productPhotoCode(row)===barcode&&!row.fiscalProductMatch?.reference&&
+     !Cat.mismatch(item,{name:row.originalName||row.name})&&imageFromCatalog(row));
+    if(known){image=imageFromCatalog(known);break;}
+   }
+  }
   const lastLookup=state.catalogLookups?.[barcode];
   const staleLookup=lastLookup&&Number.isFinite(lastLookup.at)&&Date.now()-lastLookup.at>=Cat.CACHE_TTL_MS;
   if((!image||staleLookup)&&C.validGTIN(barcode))schedulePhotoLookup(barcode);
@@ -3156,7 +3165,7 @@ function enrichFiscalItem(item, marketId, entries, remote={}){
  const name=item.fiscalManualEdit||alreadyConfirmed?item.name:edited?fiscalDisplayName(item.name):identity?.name||fiscalDisplayName(originalName);
  const category=fiscalCategory(name);
  const image=imageFromCatalog(Cat.VERIFIED_PHOTOS_BY_GTIN.get(inferred))||imageFromCatalog(match)||imageFromCatalog(onlineMatch)||
-  ((item.fiscalProductMatch&&item.fiscalProductMatch.barcode===inferred)?imageFromCatalog(item):'');
+  (((inferred&&productPhotoCode(item)===inferred)||(item.catalogMatch?.approvedAt&&!item.catalogMatch.difference)||(item.muffatoMatch?.approvedAt&&!item.muffatoMatch.difference))?imageFromCatalog(item):'');
  return {...item,originalName,name,category:(edited&&item.category)?item.category:category==='Sem categoria'?(FISCAL_CATEGORIES.includes(identity?.category)?identity.category:(item.category!=='Mercearia'&&item.category)||category):category,
   imageUrl:image,fiscalEnriched:true,
   fiscalProductMatch:identity?{barcode:inferred,source:identity.source||'',sku:match?.sku||'',marketId:match?.marketId||'',reference:Boolean(match?.reference)}:item.fiscalProductMatch};
@@ -3180,7 +3189,20 @@ function archivedFiscalSource(purchase){
   const codes=new Set(candidates.map(line=>Cat.gtinKey(line.barcode)));
   const sku=skus.size===1?[...skus][0]:'';
   const barcode=codes.size===1?[...codes][0]:'';
-  return {...item,sku:item.sku||sku,barcode:item.barcode||(item.fiscalManualEdit?'':barcode)};
+  const ownCode=productPhotoCode(item),ownSku=String(item.sku||'').trim();
+  const line=candidates.length===1?candidates[0]:null;
+  const lineCode=line?productPhotoCode(line):'';
+  const safeLine=line&&(!item.fiscalManualEdit||Boolean(ownCode&&lineCode&&ownCode===lineCode))&&!(ownCode&&lineCode&&ownCode!==lineCode)&&
+   !(ownSku&&line.sku&&ownSku!==String(line.sku).trim());
+  const existingConfirmed=item.catalogMatch?.approvedAt||item.muffatoMatch?.approvedAt;
+  const userNamed=item.fiscalManualEdit||(!item.fiscalEnriched&&item.originalName&&item.name!==item.originalName&&!item.catalogMatch&&!item.muffatoMatch&&!item.fiscalProductMatch);
+  const lineConfirmed=safeLine&&(line.catalogMatch?.approvedAt||line.muffatoMatch?.approvedAt||line.fiscalProductMatch);
+  return {...item,sku:item.sku||(safeLine?sku:''),barcode:item.barcode||(item.fiscalManualEdit?'':safeLine?barcode:''),
+   ...(!userNamed&&!existingConfirmed&&lineConfirmed&&line.name?{name:line.name,fiscalEnriched:true}:{}),
+   ...(!item.catalogMatch&&safeLine&&line.catalogMatch?{catalogMatch:line.catalogMatch}:{}),
+   ...(!item.muffatoMatch&&safeLine&&line.muffatoMatch?{muffatoMatch:line.muffatoMatch}:{}),
+   ...(!item.fiscalProductMatch&&safeLine&&line.fiscalProductMatch?{fiscalProductMatch:line.fiscalProductMatch}:{}),
+   ...(!imageFromCatalog(item)&&safeLine&&imageFromCatalog(line)?{imageUrl:imageFromCatalog(line)}:{})};
  });
  return {...receipt,store,items};
 }
