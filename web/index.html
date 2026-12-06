@@ -1998,7 +1998,7 @@ function marketOverview(purchases,receipts,today,selected){
  const previous=records.filter(row=>row.date.slice(0,7)===priorId&&(!current||row.date.slice(8,10)<=today.slice(8,10)));
  const categories=new Map();
  for(const row of active.rows){
-  const items=state.purchases.includes(row)?archivedFiscalProducts(row):fiscalItemsForStore(row);
+  const items=state.purchases.includes(row)?archivedFiscalProducts(row):fiscalItemsForStore(row).map(item=>fiscalItemPresentation(item,catalogMarketForReceipt(row),fiscalCatalogEntries()));
   for(const item of items){
    const cents=item.totalCents??C.lineTotal(item);
    if(!Number.isFinite(cents)||cents<=0)continue;
@@ -2022,7 +2022,7 @@ function marketCategoryArtwork(purchase,item,index,archived){
 function marketCategoryModal(name){
  const overview=marketOverview(visiblePurchases(),state.receipts,marketDay(),marketMonth);
  const rows=overview.active.rows.flatMap(purchase=>{
-  const items=state.purchases.includes(purchase)?archivedFiscalProducts(purchase):fiscalItemsForStore(purchase);
+  const items=state.purchases.includes(purchase)?archivedFiscalProducts(purchase):fiscalItemsForStore(purchase).map(item=>fiscalItemPresentation(item,catalogMarketForReceipt(purchase),fiscalCatalogEntries()));
   return items.map((item,index)=>({purchase,item,index}));
  }).filter(({item})=>marketItemCategory(item)===name);
  const total=rows.reduce((sum,{item})=>sum+(item.totalCents??C.lineTotal(item)),0);
@@ -2519,6 +2519,10 @@ function listProductArtwork(item,src=listProductPhoto(item),isFamilyPhoto=false)
 
 // Family photographs illustrate a real package without asserting the item's variant.
 const FISCAL_FAMILY_PHOTOS=Object.freeze([
+ {label:/^tapioca pinduca 1 ?kg$/,file:'referencia-tapioca-pinduca.webp',source:'https://deliveryunimax.com.br/p/Tapioca-Pinduca-Pacote-1kg'},
+ {label:/^pipoca kinino 100 ?g$/,file:'referencia-pipoca-kinino.webp',detail:'sabor a confirmar',source:'https://smpinheirao.com.br/p/Pipoca-para-Micro-Ondas-Popcorn-Kinino-Natural-100g'},
+ {label:/^pipoc(?:a)? caldo bom 100 ?g$/,file:'referencia-pipoca-caldobom.webp',detail:'sabor a confirmar',source:'https://www.gugao.com.br/p/pipoca-para-micro-ondas-manteiga-caldo-bom-pacote-100g'},
+ {label:/^azeiton(?:a)? atalaia 120 ?g$/,file:'referencia-azeitona-atalaia.webp',detail:'variante a confirmar',source:'https://supermercadojordao.instabuy.app.br/p/azeitona-atalaia-verde-120g-s-c'},
  {label:/^cogumel(?:o|os)? atalaia 100 ?g$/,file:'7898002571238.webp',source:'https://www.pequenomundoparceiro.com.br/pequeno-mundo/produto/m/cogumelo-champignon-atalaia-100g-inteiro-17045'},
  {label:/^(?:toa u prat care|toalha umedecida (?:pratic|pratc) care)(?: un)?$/,file:'referencia-pratic-care.webp',source:'https://www.supermuffato.com.br/toalha-umedecidas-pratic-care-baby-com-50-1-un-315622-/p'},
  {label:/^(?:bisc|biscoito|biscotti) papapa 60 ?g$/,file:'referencia-papapa.webp',source:'https://loja.papapa.com.br/biscoito-infantil-biscotti'},
@@ -2583,7 +2587,8 @@ function fiscalDisplayPhoto(item,allowFamily=true){
  const label=C.normalize(item.originalName||item.name);
  const compactLabel=label.replace(/\s+vl\s+total\.?$/,'').replace(/[^a-z0-9]/g,'');
  const pastaReference=compactLabel==='macorquidea500g'&&String(item.sku)==='9004430'?{file:'referencia-9004430.webp'}:null;
- const reference=allowFamily?(pastaReference||FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label))||FISCAL_ADDITIONAL_PHOTOS.get(compactLabel)):null;
+ const nameLabel=C.normalize(item.name||'');
+ const reference=allowFamily?(pastaReference||FISCAL_FAMILY_PHOTOS.find(row=>row.label.test(label)||row.label.test(nameLabel))||FISCAL_ADDITIONAL_PHOTOS.get(compactLabel)||FISCAL_ADDITIONAL_PHOTOS.get(nameLabel.replace(/[^a-z0-9]/g,''))):null;
  const familySrc=reference?imageFromCatalog({imageUrl:reference.image||'./catalog/fotos/'+reference.file}):'';
  if(familySrc)return {src:familySrc,kind:'family',detail:reference?.detail};
  return {src:'',kind:''};
@@ -2981,6 +2986,27 @@ function fiscalDisplayName(value){
  const raw=String(value||'').replace(/^(?:#\d+)+#/,'').replace(/\s+Vl\.\s*Total\.?$/i,'').replace(/_+$/,'').trim().replace(/\s+/g,' ');
  if(!/\p{L}/u.test(raw))return 'Descrição incompleta';
  const expansions=[
+  [/^FORM INF NINHO 1[ ,.]+2 ?KG$/i,'Fórmula infantil Ninho 1,2 kg'],
+  [/^MAC(?:ARRA)? D BENTA PEN 500 ?G$/i,'Macarrão penne Dona Benta 500 g'],
+  [/^MACARRA D BENTA 500 ?G$/i,'Macarrão Dona Benta 500 g'],
+  [/^SAB LIQ ELLSY 1 ?L$/i,'Sabonete líquido Ellsy 1 L'],
+  [/^AZEITON ATALAIA 120 ?G$/i,'Azeitona Atalaia 120 g'],
+  [/^COND SEDA 325 ?ML$/i,'Condicionador Seda 325 ml'],
+  [/^MANJER TRIANGULO 8 ?G$/i,'Manjericão Triângulo 8 g'],
+  [/^DOCE L FRIMESA 400 ?G$/i,'Doce de leite Frimesa 400 g'],
+  [/^PIPOC CALDO BOM 100 ?G$/i,'Pipoca Caldo Bom 100 g'],
+  [/^ESC DENT SORRISO(?: UN)?$/i,'Escova dental Sorriso'],
+  [/^LTE COND TIROL 395 ?G$/i,'Leite condensado Tirol 395 g'],
+  [/^KIT ELSEV SH COND(?: UN)?$/i,'Kit shampoo e condicionador Elseve'],
+  [/^KIT ELSEVE?(?: UN)?$/i,'Kit Elseve'],
+  [/^MORTAD SEARA 200 ?G$/i,'Mortadela Seara 200 g'],
+  [/^CHOC NEUGEB 80 ?G$/i,'Chocolate Neugebauer 80 g'],
+  [/^COXIN CANCAO ASA 1 ?KG$/i,'Coxinha da asa Canção 1 kg'],
+  [/^FRANGO CANCAO 1 ?KG$/i,'Frango Canção 1 kg'],
+  [/^CHOC GAROTO 80 ?G$/i,'Chocolate Garoto 80 g'],
+  [/^CHOC NESTL[EÉ] 150 ?G$/i,'Chocolate Nestlé 150 g'],
+  [/^PAPARICA DEFUMADA$/i,'Páprica defumada'],
+  [/^FJAO PTO P[EÉ] VERMELHO 1KL$/i,'Feijão preto Pé Vermelho 1 kg'],
   [/^CHICKJR PRCP$/i,"Chicken Jr."],
   [/^NUG4 PRCP$/i,"Chicken McNuggets 4 unidades"],
   [/^SPRITS300PRCP$/i,"Sprite 300 ml"],
@@ -3112,7 +3138,7 @@ function enrichFiscalItem(item, marketId, entries, remote={}){
  const onlineMatch=online&&Cat.gtinKey(online.barcode)===inferred&&!Cat.mismatch(item,online)?online:null;
  const identity=match||onlineMatch;
  const alreadyConfirmed=item.catalogMatch?.approvedAt||item.muffatoMatch?.approvedAt;
- const name=(edited||alreadyConfirmed)?item.name:identity?.name||fiscalDisplayName(originalName);
+ const name=item.fiscalManualEdit||alreadyConfirmed?item.name:edited?fiscalDisplayName(item.name):identity?.name||fiscalDisplayName(originalName);
  const category=fiscalCategory(name);
  const image=imageFromCatalog(Cat.VERIFIED_PHOTOS_BY_GTIN.get(inferred))||imageFromCatalog(match)||imageFromCatalog(onlineMatch)||
   ((item.fiscalProductMatch&&item.fiscalProductMatch.barcode===inferred)?imageFromCatalog(item):'');
