@@ -942,9 +942,11 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .item-row{touch-action:pan-y;transition:transform .18s ease;will-change:auto}
 .swipe-item{position:relative;overflow:hidden;border-radius:19px;margin-bottom:8px;background:#bd3545}
 .swipe-item .item-row{position:relative;margin-bottom:0;z-index:1}
-.swipe-action{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 18px;color:#fff;font-size:14px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none}
+.swipe-action{position:absolute;inset:0 auto 0 0;width:112px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:#fff;font-size:13px;font-weight:800;opacity:0;transition:opacity .12s;pointer-events:none}
 .swipe-action svg{width:20px;height:20px}
 .swipe-item.revealed .swipe-action{opacity:1}
+.swipe-item.ready{background:#a82436}
+.item-row.swipe-interaction{animation:none}
 .item-row.swiping{transition:none;will-change:transform}
 .item-row.swipe-dismiss{transition:transform .22s ease-in,opacity .22s ease-in;pointer-events:none;opacity:0;will-change:transform,opacity}
 #toast:has(.swipe-undo){z-index:850;pointer-events:auto}
@@ -4435,7 +4437,7 @@ document.addEventListener('pointermove',e=>{
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.active&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){g.vertical=true;return;}
  if(!g.active&&dx>14&&dx>Math.abs(dy)*1.4)g.active=true;
- if(g.active){g.row.style.transform='translateX('+Math.min(Math.max(dx,0),g.row.offsetWidth)+'px)';g.row.classList.add('swiping');g.row.parentElement.classList.add('revealed');}
+ if(g.active){g.row.style.transform='translateX('+Math.min(Math.max(dx,0),g.row.offsetWidth)+'px)';g.row.classList.add('swipe-interaction','swiping');g.row.parentElement.classList.add('revealed');g.row.parentElement.classList.toggle('ready',dx>=110);}
 },{passive:true});
 document.addEventListener('pointerup',e=>{
  const g=swipeGesture;if(!g||g.id!==e.pointerId)return;
@@ -4444,7 +4446,7 @@ document.addEventListener('pointerup',e=>{
  g.row.classList.remove('swiping');
  if(g.active){
   swipeSuppressUntil=Date.now()+500;
-  if(dx>=85&&Math.abs(e.clientY-g.y)<Math.abs(dx)){
+  if(dx>=110&&Math.abs(e.clientY-g.y)<Math.abs(dx)){
    const row=g.row,id=row.dataset.itemId;
    row.classList.add('swipe-dismiss');
    row.style.transform='translateX('+(row.offsetWidth+32)+'px)';
