@@ -29,15 +29,8 @@ async def main():
    gate=page.locator('#lumo-identity-gate')
    assert await gate.is_visible(), f'{name}: gate hidden'
    assert await page.locator('#lumo-gate-title').is_visible(),f'{name}: introduction invisible'
-   assert await page.locator('.lumo-gate-illustration').count()==1,f'{name}: mascot illustration missing'
-   bg=await page.locator('.lumo-gate-story').evaluate('el=>getComputedStyle(el).backgroundColor')
-   assert bg=='rgb(30, 42, 64)',f'{name}: critical CSS did not apply (story bg={bg})'
-   benefit=await page.locator('.lumo-gate-benefits svg').first.bounding_box()
-   assert benefit and benefit['width']<=25 and benefit['height']<=25, f'{name}: oversized unstyled icon'
-   art=await page.locator('.lumo-gate-illustration').bounding_box()
-   assert art and art['width']<=width*.85, f'{name}: illustration overflows screen'
-   card_bg=await page.locator('.lumo-gate-card').evaluate('el=>getComputedStyle(el).backgroundColor')
-   assert card_bg=='rgb(255, 255, 255)', f'{name}: login panel CSS absent'
+   bg=await page.locator('.lumo-gate-story').evaluate('el=>getComputedStyle(el).backgroundImage')
+   assert 'login-mercado.webp' in bg, f'{name}: photo is absent'
    cta=page.locator('#lumo-login-google')
    assert await cta.is_visible(),f'{name}: Google sign-in not visible'
    assert await cta.is_enabled(),f'{name}: button unexpectedly disabled'

@@ -930,128 +930,55 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .fiscal-product .flex1 strong,.fiscal-product .flex1 small{display:block;white-space:normal;overflow-wrap:anywhere}
 .fiscal-product>b{flex-shrink:0;white-space:nowrap}
 </style><title>Lumo</title><style id="lumo-entry-critical">
-/* Lumo entry experience: original illustration, accessible Google CTA and
-   responsive design for Galaxy S23, S25 FE and Galaxy Tab A11+.
-   Authentication remains exclusively in experience-auth.mjs. */
+/* Tela de entrada. A autenticação permanece em experience-auth.mjs. */
 body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
 .lumo-gate[hidden]{display:none!important}
-.lumo-gate{position:fixed;inset:0;z-index:900;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
-  background:#f5f6f2;color:#172236;padding:clamp(12px,2vw,28px);
-  padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));
-  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.lumo-gate{position:fixed;inset:0;z-index:900;overflow:auto;overscroll-behavior:contain;background:#edeae3;color:#252821;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 .lumo-gate *{box-sizing:border-box}
-.lumo-gate-shell{width:min(100%,1160px);min-height:100%;margin:0 auto;
-  display:grid;grid-template-columns:minmax(0,1.13fr) minmax(340px,.87fr);
-  align-items:stretch;gap:clamp(14px,2.4vw,28px)}
-.lumo-gate-story{position:relative;isolation:isolate;min-width:0;overflow:hidden;
-  background:#1e2a40;border-radius:34px;padding:clamp(26px,3.3vw,46px);color:#fff;
-  display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.lumo-gate-story:before{content:"";position:absolute;z-index:-1;width:480px;height:480px;
-  right:-180px;top:12%;border-radius:50%;background:radial-gradient(circle,#66502e 0%,#354761 45%,transparent 70%);opacity:.75}
-.lumo-gate-story:after{content:"";position:absolute;z-index:-1;inset:0;
-  background:radial-gradient(ellipse at 8% 110%,#334763 0%,transparent 58%);pointer-events:none}
-.lumo-gate-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.lumo-gate-logo{font-size:clamp(30px,3.2vw,38px);line-height:1;font-weight:850;letter-spacing:-.08em;color:#fff}
-.lumo-gate-logo span{color:#ffa33e}
-.lumo-gate-header-note{font-size:12px;letter-spacing:.01em;color:#cad3df;font-weight:500;text-align:right}
-.lumo-gate-intro{margin-top:auto;max-width:580px}
-.lumo-gate h1{font-size:clamp(36px,4.7vw,68px);letter-spacing:-.065em;line-height:1.055;
-  margin:0 0 17px;font-weight:780;max-width:630px;color:#fff}
-.lumo-gate h1 span{color:#ffb04a}
-.lumo-gate-intro p{font-size:clamp(14px,1.4vw,17px);color:#d3dce7;line-height:1.55;
-  margin:0;max-width:390px;font-weight:400}
-.lumo-gate-art{position:relative;align-self:center;width:min(100%,440px);min-height:160px;
-  display:grid;place-items:center;margin:-2px 0 -12px}
-.lumo-gate-illustration{width:100%;height:auto;max-height:min(34vh,320px);overflow:visible;
-  filter:drop-shadow(0 14px 20px #0b14262c)}
-.lumo-gate-fruit{transform-origin:220px 245px;animation:lumo-welcome-float 4s ease-in-out infinite}
-.lumo-gate-note{animation:lumo-welcome-note 6.5s ease-in-out infinite;transform-origin:100px 156px}
-.lumo-gate-orbit{animation:lumo-welcome-orbit 5.5s ease-in-out infinite;transform-origin:320px 112px}
-@keyframes lumo-welcome-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes lumo-welcome-note{0%,100%{transform:rotate(0deg)}50%{transform:rotate(4deg)}}
-@keyframes lumo-welcome-orbit{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
-.lumo-gate-benefits{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;color:#e4e9ef;
-  font-size:12px;font-weight:650}
-.lumo-gate-benefits span{display:inline-flex;align-items:center;gap:7px}
-.lumo-gate-benefits svg{width:17px;height:17px;stroke:#ffa83c;fill:none;stroke-width:1.8;
-  stroke-linecap:round;stroke-linejoin:round}
-.lumo-gate-card{min-width:0;background:#fff;border:1px solid #e9ece8;border-radius:34px;
-  padding:clamp(23px,3.6vw,48px);box-shadow:0 16px 44px #2330460a;
-  display:flex;flex-direction:column;justify-content:center;gap:34px;text-align:left}
-.lumo-gate-entry{max-width:420px;width:100%;margin:0 auto}
-.lumo-gate-entry-symbol{width:51px;height:51px;display:grid;place-items:center;border-radius:17px;
-  background:#fff1dc;color:#f78a28;margin-bottom:26px}
-.lumo-gate-entry-symbol svg{width:26px;height:26px}
-.lumo-gate h2{font-size:clamp(27px,2.5vw,35px);line-height:1.13;letter-spacing:-.055em;
-  color:#202633;font-weight:760;margin:0 0 12px}
-.lumo-gate .lumo-gate-description{font-size:15px;line-height:1.6;color:#667080;margin:0 0 26px}
-.lumo-gate #lumo-gate-message{font-size:12px;line-height:1.45;color:#687387;margin:0 0 13px;min-height:0}
-.lumo-google-login{display:flex;align-items:center;justify-content:center;gap:12px;
-  color:#fff;background:#2763e9;border:1px solid #2059d7;min-height:58px;
-  width:100%;padding:12px 16px;border-radius:17px;cursor:pointer;touch-action:manipulation;
-  font-family:inherit;font-size:15px;font-weight:700;line-height:1.3;box-shadow:0 10px 24px #2763e922;
-  transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.lumo-gate-shell{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(370px,.82fr)}
+.lumo-gate-story{position:relative;min-height:100%;padding:clamp(32px,4.5vw,72px);display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:linear-gradient(180deg,rgba(24,22,18,.38),rgba(24,22,18,.05) 45%,rgba(24,22,18,.7)),url('./assets/login-mercado.webp') center center / cover no-repeat,#302820}
+.lumo-gate-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.lumo-gate-logo{font-size:37px;line-height:1;font-weight:800;letter-spacing:-.075em}
+.lumo-gate-logo span{color:#eeb466}
+.lumo-gate-header-note{font-size:12px;letter-spacing:.02em;color:#ece6dc}
+.lumo-gate-intro{max-width:610px;padding-bottom:8px}
+.lumo-gate-kicker,.lumo-gate-welcome{font-size:11px;letter-spacing:.16em;font-weight:750}
+.lumo-gate-kicker{color:#efc48a;margin:0 0 17px}
+.lumo-gate h1{font-family:Georgia,serif;font-size:clamp(43px,5.2vw,76px);letter-spacing:-.045em;line-height:1.04;font-weight:400;color:#fff;margin:0 0 18px}
+.lumo-gate h1 em{font-weight:400;color:#f4d1a2}
+.lumo-gate-intro>p:last-child{font-size:16px;color:#f0ebe3;line-height:1.5;margin:0}
+.lumo-gate-card{background:#f7f5ef;display:flex;flex-direction:column;justify-content:center;position:relative;padding:clamp(30px,5vw,76px)}
+.lumo-gate-entry{width:min(100%,390px);margin:auto}
+.lumo-gate-welcome{color:#96734e;margin:0 0 22px}
+.lumo-gate h2{font-family:Georgia,serif;font-size:clamp(32px,3.2vw,46px);line-height:1.08;letter-spacing:-.035em;font-weight:400;margin:0 0 16px;color:#24291f}
+.lumo-gate-description{font-size:15px;line-height:1.55;color:#6b7065;max-width:320px;margin:0 0 26px}
+.lumo-gate #lumo-gate-message{font-size:12px;line-height:1.4;color:#697064;margin:0 0 10px}
+.lumo-google-login{width:100%;min-height:58px;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border:1px solid #d8ddd3;border-radius:12px;color:#252821;background:#fff;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;line-height:1.3;box-shadow:0 6px 18px #25351a0a}
 .lumo-google-login[hidden]{display:none!important}
-.lumo-google-login:hover{background:#1d55d8;box-shadow:0 14px 26px #2763e92b;transform:translateY(-1px)}
-.lumo-google-login:disabled{cursor:wait;opacity:.7;transform:none}
-.lumo-google-login:focus-visible{outline:3px solid #ffb04a;outline-offset:4px}
-.lumo-google-login svg{height:22px;width:22px;flex-shrink:0;background:#fff;border-radius:50%;
-  padding:3px}
-.lumo-google-login .lumo-gate-button-end{margin-left:auto;font-size:21px;font-weight:500;line-height:1}
+.lumo-google-login:hover{background:#f4f5f0}
+.lumo-google-login:disabled{cursor:wait;opacity:.7}
+.lumo-google-login:focus-visible{outline:3px solid #db9e52;outline-offset:3px}
+.lumo-google-login svg{height:21px;width:21px;flex-shrink:0}
+.lumo-google-login .lumo-gate-button-end{margin-left:auto;font-size:20px;font-weight:400}
 .lumo-google-login span:nth-child(2){margin-left:auto}
-.lumo-gate .lumo-gate-privacy{font-size:12px;color:#6b7788;text-align:center;
-  line-height:1.5;margin:17px 0 0}
-.lumo-gate-footer{max-width:420px;width:100%;margin:0 auto;display:flex;align-items:center;
-  justify-content:center;flex-wrap:wrap;gap:9px;color:#8d97a2;font-size:11px}
-.lumo-gate-footer-dot{width:3px;height:3px;background:#9ba5ae;border-radius:50%}
+.lumo-gate .lumo-gate-privacy{font-size:12px;line-height:1.5;color:#858a80;margin:16px 0 0;text-align:center}
+.lumo-gate-footer{font-size:11px;color:#9da198;text-align:center;margin-top:26px}
 @media(max-width:759px){
- .lumo-gate-shell{grid-template-columns:1fr;max-width:570px;min-height:0;gap:0}
- .lumo-gate-story{border-radius:30px 30px 0 0;padding:clamp(22px,4vw,32px);
-   gap:10px}
+ .lumo-gate-shell{display:flex;flex-direction:column}
+ .lumo-gate-story{min-height:43dvh;padding:calc(env(safe-area-inset-top,0px) + 24px) 25px 27px;background-position:center 58%}
  .lumo-gate-header-note{font-size:11px}
- .lumo-gate h1{font-size:clamp(34px,6.4vw,51px);margin:6px 0 11px}
- .lumo-gate-intro p{font-size:14px;max-width:450px}
- .lumo-gate-art{width:min(100%,300px);min-height:120px;margin:-13px auto -15px}
- .lumo-gate-illustration{max-height:195px}
- .lumo-gate-card{border-radius:0 0 30px 30px;padding:26px clamp(22px,4vw,34px);
-   gap:18px;box-shadow:0 20px 30px #2330460d}
- .lumo-gate-entry-symbol{display:none}
- .lumo-gate h2{font-size:25px}
- .lumo-gate .lumo-gate-description{font-size:14px;margin-bottom:17px}
- .lumo-gate-footer{font-size:10px}
+ .lumo-gate-intro{padding-top:40px}
+ .lumo-gate h1{font-size:clamp(36px,9.3vw,52px);margin-bottom:10px}
+ .lumo-gate-kicker{margin-bottom:12px}
+ .lumo-gate-intro>p:last-child{font-size:14px}
+ .lumo-gate-card{flex:1;padding:30px 25px max(20px,env(safe-area-inset-bottom));justify-content:flex-start}
+ .lumo-gate-entry{margin:0 auto}
+ .lumo-gate-welcome{margin-bottom:12px}
+ .lumo-gate h2{font-size:31px;margin-bottom:11px}
+ .lumo-gate-description{font-size:14px;margin-bottom:19px}
+ .lumo-gate-footer{margin-top:auto;padding-top:22px}
 }
-@media(max-width:480px){
- .lumo-gate{padding:0;display:block;background:#1e2a40}
- .lumo-gate-shell{display:block;min-height:100dvh;max-width:none}
- .lumo-gate-story{padding:calc(env(safe-area-inset-top,0px) + 25px) 25px 15px;
-   border-radius:0;gap:15px;min-height:0}
- .lumo-gate-logo{font-size:32px}
- .lumo-gate-header-note{font-size:11px}
- .lumo-gate-intro{margin-top:18px}
- .lumo-gate h1{font-size:clamp(34px,9vw,43px);margin:0 0 12px}
- .lumo-gate-intro p{font-size:14px;line-height:1.5;max-width:340px}
- .lumo-gate-art{width:min(100%,255px);min-height:95px;margin:-5px auto -20px}
- .lumo-gate-illustration{max-height:165px}
- .lumo-gate-benefits{font-size:11px;gap:8px 13px}
- .lumo-gate-benefits svg{width:15px;height:15px}
- .lumo-gate-card{border:0;border-radius:28px 28px 0 0;padding:25px 24px max(23px,env(safe-area-inset-bottom));
-   box-shadow:none;min-height:280px;gap:23px}
- .lumo-gate h2{font-size:25px;letter-spacing:-.05em;margin-bottom:8px}
- .lumo-gate .lumo-gate-description{font-size:14px;margin-bottom:14px}
- .lumo-gate .lumo-gate-privacy{margin-top:14px}
- .lumo-google-login{min-height:55px}
-}
-@media(max-height:730px) and (max-width:480px){
- .lumo-gate-story{padding-top:20px;gap:7px}
- .lumo-gate-intro{margin-top:7px}
- .lumo-gate-art{width:200px;margin:-8px auto -25px}
- .lumo-gate-illustration{max-height:135px}
- .lumo-gate-card{padding-top:20px;padding-bottom:20px}
-}
-@media(prefers-reduced-motion:reduce){
- .lumo-gate-fruit,.lumo-gate-note,.lumo-gate-orbit{animation:none!important}
- .lumo-gate *, .lumo-cloud-panel *{transition:none!important}
-}
+@media(max-height:720px) and (max-width:759px){.lumo-gate-story{min-height:38dvh}.lumo-gate-intro{padding-top:20px}.lumo-gate-card{padding-top:22px}.lumo-gate h2{font-size:28px}}
 .lumo-cloud-panel{max-width:min(96vw,470px);max-height:83dvh;width:440px;overflow:auto;border:1px solid #e9e2d8;border-radius:25px;padding:21px;background:#fff;color:#201c19;box-shadow:0 22px 70px #1d170f55}
 .lumo-cloud-panel::backdrop{background:#0f0c0a88}
 .lumo-panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.lumo-panel-top strong{font-size:19px;letter-spacing:-.6px}.lumo-panel-top button{border:0;background:#f2eee8;border-radius:12px;padding:8px 12px;font-size:22px}
@@ -1113,61 +1040,12 @@ body[data-theme=dark] .lumo-cloud-panel :is(.lumo-current-list,input,.lumo-cloud
 </div><div id="lumo-identity-gate" class="lumo-gate" role="region" aria-label="Entrar no Lumo">
 <div class="lumo-gate-shell">
   <section class="lumo-gate-story" aria-labelledby="lumo-gate-title">
-    <header class="lumo-gate-header">
-      <div class="lumo-gate-logo" aria-label="Lumo">lumo<span>.</span></div>
-      <span class="lumo-gate-header-note">Compras mais leves, juntos.</span>
-    </header>
-    <div class="lumo-gate-intro">
-      <h1 id="lumo-gate-title">Sua lista.<br><span>Todo mundo junto.</span></h1>
-      <p>Da cozinha ao mercado, cada item no seu lugar. E todo mundo na mesma página.</p>
-    </div>
-    <div class="lumo-gate-art" aria-hidden="true">
-      <svg class="lumo-gate-illustration" viewBox="0 0 440 285" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-        <ellipse cx="234" cy="256" rx="128" ry="15" fill="#0b1426" opacity=".24"/>
-        <g class="lumo-gate-note">
-          <rect x="33" y="81" width="125" height="137" rx="20" transform="rotate(-12 33 81)" fill="#F9F9F3"/>
-          <rect x="60" y="117" width="13" height="13" rx="4" transform="rotate(-12 60 117)" fill="#FF983B"/>
-          <path d="m63 122 3 3 5-7" stroke="#182336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="m85 116 44-9M91 140l35-7M95 163l40-8" stroke="#A1A5A8" stroke-width="7" stroke-linecap="round"/>
-          <rect x="70" y="146" width="13" height="13" rx="4" transform="rotate(-12 70 146)" fill="#FFD5B1"/>
-        </g>
-        <g class="lumo-gate-orbit">
-          <circle cx="349" cy="65" r="27" fill="#F3FAE7"/>
-          <path d="M338 65h22m-11-11v22" stroke="#6FAD44" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="113" cy="42" r="7" fill="#FFBB68"/>
-          <path d="m367 198 7 7 15-18" stroke="#A6D875" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-        <g class="lumo-gate-fruit">
-          <path d="M219 54c-3-22 12-40 34-37-2 23-16 36-34 37Z" fill="#88C65E"/>
-          <path d="M226 58c-5-16-18-25-36-24 5 19 17 29 36 24Z" fill="#6EA64D"/>
-          <path d="M222 61c-3-11-1-19 5-27" stroke="#396E39" stroke-width="6" stroke-linecap="round"/>
-          <path d="M334 156c0 72-51 113-111 113s-110-41-110-113C113 88 162 55 223 55s111 33 111 101Z" fill="#FFAC38"/>
-          <path d="M320 141c0 62-43 112-99 112s-99-50-99-112c0-62 43-78 99-78s99 16 99 78Z" fill="#FFB542"/>
-          <path d="M161 121c8-21 26-32 40-34" stroke="#FFE2A0" stroke-width="16" stroke-linecap="round" opacity=".85"/>
-          <ellipse cx="183" cy="165" rx="9" ry="13" fill="#202B32"/>
-          <ellipse cx="263" cy="165" rx="9" ry="13" fill="#202B32"/>
-          <circle cx="166" cy="189" r="15" fill="#FF8B78" opacity=".8"/>
-          <circle cx="280" cy="189" r="15" fill="#FF8B78" opacity=".8"/>
-          <path d="M208 196q15 17 30 0" stroke="#202B32" stroke-width="6" stroke-linecap="round"/>
-          <path d="M136 216q-22 9-27-4M311 216q20 5 25-11" stroke="#F39028" stroke-width="9" stroke-linecap="round"/>
-        </g>
-      </svg>
-    </div>
-    <div class="lumo-gate-benefits" aria-label="O que você faz no Lumo">
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l3 3 5-6M4 4h16v16H4z"/></svg> Listas em família</span>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6M17 4v6M5 11h14v9H5z"/></svg> Do planejamento à compra</span>
-    </div>
+    <header class="lumo-gate-header"><div class="lumo-gate-logo">lumo<span>.</span></div><span class="lumo-gate-header-note">O cuidado começa em casa</span></header>
+    <div class="lumo-gate-intro"><p class="lumo-gate-kicker">SEU DIA, MAIS ORGANIZADO</p><h1 id="lumo-gate-title">A vida acontece.<br><em>O Lumo organiza.</em></h1><p>Listas, compras e notas fiscais em um só lugar.</p></div>
   </section>
   <section class="lumo-gate-card" aria-labelledby="lumo-gate-enter-title">
-    <div class="lumo-gate-entry">
-      <div class="lumo-gate-entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.6 6.6L20 12l-6.4 2.4L12 21l-1.6-6.6L4 12l6.4-2.4L12 3Z" fill="currentColor"/></svg></div>
-      <h2 id="lumo-gate-enter-title">Entre para começar</h2>
-      <p class="lumo-gate-description">Suas listas, seus produtos e quem compra com você. Tudo em um só lugar.</p>
-      <p id="lumo-gate-message" role="status" aria-live="polite">Preparando seu espaço…</p>
-      <button type="button" id="lumo-login-google" class="lumo-google-login" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C36 2.3 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2c1.9-5.8 7.1-9.9 13.4-9.9Z"/><path fill="#4285F4" d="M46.9 24.5c0-1.6-.2-3.2-.5-4.8H24v9.1h12.8c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.5-4.2 7.4-10.4 7.4-17.4Z"/><path fill="#FBBC05" d="M10.6 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-6.1L32 36c-2.2 1.5-4.9 2.4-8 2.4-6.3 0-11.5-4.1-13.4-9.8l-8 6.2C6.5 42.6 14.6 48 24 48Z"/></svg><span>Continuar com Google</span><span class="lumo-gate-button-end" aria-hidden="true">→</span></button>
-      <p class="lumo-gate-privacy">Suas listas só são compartilhadas quando você escolher.</p>
-    </div>
-    <footer class="lumo-gate-footer"><span>Seu espaço para organizar a casa.</span><span class="lumo-gate-footer-dot" aria-hidden="true"></span><span>Feito para o dia a dia.</span></footer>
+    <div class="lumo-gate-entry"><p class="lumo-gate-welcome">BEM-VINDO AO LUMO</p><h2 id="lumo-gate-enter-title">Seu espaço<br>para comprar melhor.</h2><p class="lumo-gate-description">Entre para acessar suas listas e acompanhar suas compras.</p><p id="lumo-gate-message" role="status" aria-live="polite">Preparando seu espaço…</p><button type="button" id="lumo-login-google" class="lumo-google-login" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C36 2.3 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2c1.9-5.8 7.1-9.9 13.4-9.9Z"/><path fill="#4285F4" d="M46.9 24.5c0-1.6-.2-3.2-.5-4.8H24v9.1h12.8c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.5-4.2 7.4-10.4 7.4-17.4Z"/><path fill="#FBBC05" d="M10.6 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-6.1L32 36c-2.2 1.5-4.9 2.4-8 2.4-6.3 0-11.5-4.1-13.4-9.8l-8 6.2C6.5 42.6 14.6 48 24 48Z"/></svg><span>Continuar com Google</span><span class="lumo-gate-button-end" aria-hidden="true">→</span></button><p class="lumo-gate-privacy">Suas listas só são compartilhadas quando você escolher.</p></div>
+    <footer class="lumo-gate-footer">Lumo · compras mais leves</footer>
   </section>
 </div></div><span id="lumo-cloud-status" class="lumo-sr-only" role="status" aria-live="polite">Dados locais</span><dialog id="lumo-cloud-panel" class="lumo-cloud-panel" aria-label="Listas compartilhadas"><div class="lumo-panel-top"><strong>Compartilhar com segurança</strong><button id="lumo-cloud-close" type="button" aria-label="Fechar">×</button></div><p id="lumo-cloud-desc">As listas só são compartilhadas após sua confirmação. Notas, histórico e fotos permanecem locais nesta etapa.</p><div id="lumo-cloud-current" class="lumo-current-list"></div><button id="lumo-cloud-activate" class="lumo-cloud-primary" type="button">Conectar esta lista</button><button id="lumo-cloud-create-invite" class="lumo-cloud-secondary" type="button" hidden>Criar convite de 24 horas</button><button id="lumo-cloud-share-text" class="lumo-cloud-secondary" type="button">Compartilhar como texto</button><div class="lumo-invite-line"><label for="lumo-invite-input">Recebeu um convite?</label><input id="lumo-invite-input" autocomplete="off" placeholder="Cole o código ou link do convite"><button id="lumo-cloud-redeem" type="button">Aceitar</button></div><div id="lumo-cloud-conflicts" aria-live="polite"></div><button id="lumo-cloud-refresh" class="lumo-cloud-secondary" type="button">Buscar alterações</button><p class="lumo-cloud-warning" id="lumo-cloud-warning" role="status">O scanner e o histórico continuam no seu aparelho até a próxima etapa da integração.</p></dialog><div id="app" role="application" aria-label="Aplicativo de compras"><div class="boot"><span class="boot-orb">●</span><p>Preparando suas compras...</p></div></div><div id="toast" role="status" aria-live="polite"></div><script>
 /* Altere somente este arquivo quando escolher o nome definitivo. */
