@@ -2132,21 +2132,35 @@ function marketPendingSections(items,estimates){
   (order.includes(a)?order.indexOf(a):order.length)-(order.includes(b)?order.indexOf(b):order.length)
  ).map(([name,rows])=>`<section class="market-sector"><h3>${esc(name)} <span>${rows.length}</span></h3>${renderItems(rows,'purchase',estimates)}</section>`).join('');
 }
+let quickProductSuggestions=[],quickProductTimer=null;
 function updateQuickProductMatches(input){
  const box=input.closest('form')?.nextElementSibling;
  if(!box?.hasAttribute('data-quick-product-matches'))return;
  const quick=C.parseQuick(input.value),term=C.normalize(quick?.name||'').trim();
- const words=term.split(' ').filter(Boolean);
- const seen=new Set();
- const entries=term.length>=3&&quick.unit==='un'&&Number.isInteger(quick.qty)?Cat.VERIFIED_PACKSHOTS.filter(entry=>{
-  if(!entry.barcode||seen.has(entry.barcode)||!imageFromCatalog(entry))return false;
-  const name=C.normalize(entry.name+' '+entry.brand+' '+entry.barcode);
-  if(!words.every(word=>name.includes(word)))return false;
-  seen.add(entry.barcode);
-  return true;
- }).sort((a,b)=>Number(C.normalize(b.name).startsWith(term))-Number(C.normalize(a.name).startsWith(term))).slice(0,4):[];
+ if(term.length<3||quick.unit!=='un'||!Number.isInteger(quick.qty)){
+  quickProductSuggestions=[];box.hidden=true;box.replaceChildren();return;
+ }
+ const words=term.split(' ').filter(Boolean),seen=new Set();
+ // Saved purchases come first; their prices are only a reference and are not
+ // silently saved as the price of a new purchase.
+ const history=historicalPriceSeries({includeSingle:true}).filter(row=>priceUnit(row.item.unit)==='un').map(row=>({
+  ...row.item,barcode:productPhotoCode(row.item),historyPrice:row.prices[0]?.cents,historyDate:row.prices[0]?.date,fromHistory:true
+ }));
+ const local=(state.catalog||[]).map(entry=>({...entry,fromHistory:true}));
+ const entries=[...history,...local,...Cat.VERIFIED_PACKSHOTS].filter(entry=>{
+  const barcode=Cat.gtinKey(entry.barcode);
+  if(!barcode||seen.has(barcode)||!entry.name)return false;
+  const searchable=C.normalize([entry.name,entry.originalName,entry.brand,entry.details,barcode].filter(Boolean).join(' '));
+  if(!words.every(word=>searchable.includes(word)))return false;
+  seen.add(barcode);return true;
+ }).slice(0,4);
+ quickProductSuggestions=entries;
  box.hidden=entries.length===0;
- box.innerHTML=entries.map(entry=>`<button type="button" data-action="quick-add-packshot" data-id="${esc(entry.barcode)}"><span class="item-icon">${listProductArtwork(entry)}</span><span>${esc(entry.name)}</span>${icon('plus',16)}</button>`).join('');
+ box.innerHTML=entries.map((entry,index)=>{
+  const photo=fiscalDisplayPhoto(entry);
+  const detail=entry.fromHistory?(entry.historyPrice?`Último valor: ${money(entry.historyPrice)}${entry.historyDate?' · '+esc(fmtDate(entry.historyDate)):''}`:'Seu histórico'):'Catálogo';
+  return `<button type="button" data-action="quick-add-packshot" data-index="${index}" data-id="${esc(entry.barcode)}"><span class="item-icon">${listProductArtwork(entry,photo.src,['family','category'].includes(photo.kind))}</span><span><strong>${esc(entry.name)}</strong><small style="display:block">${detail}</small></span>${icon('plus',16)}</button>`;
+ }).join('');
 }
 function purchaseScreen(){const l=activeList();if(!l)return `${header()}<div class="empty">${mascot('')}<h2>Vamos criar sua lista?</h2><button class="btn btn-primary" data-action="new-list">Criar lista</button></div>`;const items=itemsFor(l.id);const bought=items.filter(x=>x.status==='bought'),pending=items.filter(x=>x.status==='pending'),rest=items.filter(x=>x.status==='missing'||x.status==='later');const estimates=listPriceReferences(pending),preview=estimatedListTotal(pending,estimates);const progress=items.length?Math.round(bought.length/items.length*100):0;return `${header()}<div class="row spread purchase-top"><div><h1 class="page-title">No mercado</h1><p class="subhead">${esc(l.name)} · ${bought.length} de ${items.length} no carrinho</p></div>${mascot()}</div>
  <button type="button" class="btn btn-outline btn-sm mt-14" data-action="fiscal-review-choose" data-list-id="${esc(l.id)}">Conferir com uma nota</button><div class="purchase-progress"><div class="purchase-progress-row"><span>SEU CARRINHO GANHANDO FORMA</span><strong>${progress}%</strong></div><div class="purchase-track" role="progressbar" aria-label="Progresso da compra" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div class="purchase-fill" style="--progress:${progress}%"></div></div></div><div class="summary-strip mt-24"><div class="metric"><strong>${money(C.listTotal(bought))}</strong><span>No carrinho</span></div><div class="metric"><strong>${preview.value?money(preview.value):'—'}</strong><span>Pendente estimado</span></div><div class="metric"><strong>${bought.length}/${items.length}</strong><span>Comprados</span></div></div><div class="row wrap mt-14"><button class="btn btn-primary btn-sm" data-action="scan-product">${icon('scan')} Ler produto</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="list" data-list-id="${l.id}">${icon('plus')} Adicionar itens</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="note">${icon('receipt')} Ler nota</button><button class="btn btn-soft btn-sm" data-action="catalog-browse">${icon('search',17)} Catálogo</button></div>${pending.length?`<h3 class="item-group-title">FALTAM ${pending.length} PRODUTOS</h3>${marketPendingSections(pending,estimates)}`:''}${bought.length?`<h3 class="item-group-title">NO CARRINHO</h3>${renderItems(bought,'purchase')}`:''}${rest.length?`<h3 class="item-group-title">NÃO ENCONTRADOS OU PARA DEPOIS</h3>${renderItems(rest,'purchase')}`:''}${!items.length?`<div class="empty">${mascot('')}<h2>Nada na lista ainda</h2><p>Você pode incluir itens, escanear o EAN ou colar uma lista pronta.</p><button class="btn btn-primary" data-action="nav" data-to="list" data-list-id="${l.id}">Adicionar produtos</button></div>`:''}<div class="floating-summary"><div><small>Total já colocado no carrinho</small><strong style="font-size:21px;display:block">${money(C.listTotal(bought))}</strong></div><button class="btn btn-primary btn-sm" data-action="finish-shopping" ${!bought.length?'disabled':''}>Concluir ${icon('forward',17)}</button></div>`;}
@@ -3614,11 +3628,13 @@ case'catalog-open-add':{
  let r;change(()=>{r=addItem({name:x.name,details:[x.brand,x.pack].filter(Boolean).join(' · '),category:x.category||C.category(x.name),barcode:x.barcode,imageUrl:x.imageUrl,qty:1,unit:'un',unitPriceCents:0});});
  toast(r?.merged?'Quantidade aumentada':'Produto adicionado. Confira a embalagem.');break;}
 case'quick-add-packshot':{
- const entry=Cat.VERIFIED_PHOTOS_BY_GTIN.get(id);
+ const entry=quickProductSuggestions[Number(el.dataset.index)];
  const input=el.closest('[data-quick-product-matches]')?.previousElementSibling?.elements.namedItem('text');
  const quick=input?C.parseQuick(input.value):null;
- if(!entry||!quick||quick.unit!=='un'||!Number.isInteger(quick.qty)||!activeList())break;
- change(()=>{addItem({...quick,name:entry.name,category:fiscalCategory(entry.name),barcode:entry.barcode,imageUrl:entry.imageUrl});});
+ if(!entry||entry.barcode!==id||!quick||quick.unit!=='un'||!Number.isInteger(quick.qty)||!activeList())break;
+ const image=fiscalDisplayPhoto(entry);
+ change(()=>{addItem({...quick,name:entry.name,details:entry.details||'',category:entry.category||fiscalCategory(entry.name),barcode:entry.barcode,imageUrl:['exact','personal'].includes(image.kind)?image.src:'',unitPriceCents:0});});
+ quickProductSuggestions=[];
  toast('Produto adicionado à lista.');break;
 }
 case'catalog-browse-add':{
@@ -4466,7 +4482,11 @@ function inputEvent(e){
   if(panel){const value=String(e.target.value||'').trim();panel.textContent=priceComparisonText(/^\d{1,7}(?:[,.]\d{1,2})?$/.test(value)?C.toCents(value):0,Number(panel.dataset.referenceCents));}
   return;
  }
- if(e.target.matches('form[data-form="quick-add"] input[name="text"]')){updateQuickProductMatches(e.target);return;}
+ if(e.target.matches('form[data-form="quick-add"] input[name="text"]')){
+  const input=e.target,value=input.value,box=input.closest('form')?.nextElementSibling;
+  clearTimeout(quickProductTimer);quickProductSuggestions=[];if(box)box.hidden=true;
+  quickProductTimer=setTimeout(()=>{if(input.isConnected&&input.value===value)updateQuickProductMatches(input);},140);return;
+ }
 
  if(e.target.hasAttribute('data-fiscal-filter')){filterFiscalItems(e.target.closest('.fiscal-items'));return;}
 if(e.target.id==='scan-zoom'){const track=scanStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),zoom=Number(e.target.value);if(track&&caps?.zoom&&zoom>=caps.zoom.min&&zoom<=caps.zoom.max){void track.applyConstraints({advanced:[{zoom}]}).catch(err=>console.warn('Zoom indisponível',err?.message||err));}return;}if(e.target.id==='catalog-browse-search'){const box=$('#catalog-browse-results');if(box)box.innerHTML=browseResults(e.target.value,$('#catalog-browse-market')?.value||'');return;}if(e.target.id==='custom-color'){const c=colorSafe(e.target.value);document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-light',`color-mix(in srgb,${c} 18%,var(--surface))`);document.documentElement.style.setProperty('--accent-on',rgbContrast(c));const label=document.querySelector('#color-code');if(label)label.textContent=c;const dot=document.querySelector('.color-live-dot');if(dot)dot.style.background=c;}if(e.target.id==='product-search'){const start=e.target.selectionStart;filter=e.target.value;render();const input=$('#product-search');if(input){input.focus();try{input.setSelectionRange(start,start);}catch{}}}}
