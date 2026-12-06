@@ -929,6 +929,14 @@ html[data-loading-view="purchase"] .lumo-loading-feature em{height:6px;width:100
 .fiscal-product .flex1{min-width:0}
 .fiscal-product .flex1 strong,.fiscal-product .flex1 small{display:block;white-space:normal;overflow-wrap:anywhere}
 .fiscal-product>b{flex-shrink:0;white-space:nowrap}
+
+.market-home-categories li{display:block}
+.market-category-button{width:100%;display:grid;grid-template-columns:1fr auto;gap:6px;background:transparent;border:0;text-align:left;color:var(--ink);padding:4px 0;cursor:pointer;font:inherit}
+.market-category-button:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:4px}
+.market-category-track{grid-column:1/-1;display:block}
+.market-category-item{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:14px 0;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--border);font:inherit}
+.market-category-item small{display:block;margin-top:4px;color:var(--muted)}
+.market-category-item b{white-space:nowrap}
 </style><title>Lumo</title><style id="lumo-entry-critical">
 /* Entrada do Lumo. Autenticação em experience-auth.mjs. */
 body:not(.lumo-authenticated) #app{visibility:hidden;pointer-events:none}
@@ -1951,6 +1959,14 @@ else if(onboardStep===3){content=`<h1>Qual vai ser sua primeira lista?</h1><p>El
 return `<div class="onboard" ${onboardStep===4?'data-accent="yes"':''}><div class="onboard-head"><button class="icon-btn" data-action="onboard-back" ${onboardStep===0?'disabled':''} aria-label="Etapa anterior">${icon('back')}</button><button class="text-link" data-action="onboard-skip">${onboardStep===4?'Concluir':'Pular'}</button></div>${steps}<div class="step-main">${content}</div><div class="step-footer"><button class="btn btn-dark btn-full" data-action="onboard-next">${onboardStep===4?'Entrar no aplicativo':'Continuar'} ${icon('forward')}</button></div></div>`;}
 let marketMonth='';
 const marketDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function marketItemCategory(item){
+ const existing=String(item.category||'').trim();
+ if(item.fiscalManualEdit&&existing&&!['Sem categoria','Outros'].includes(existing))return existing;
+ const inferred=fiscalCategory([item.name,item.originalName,item.details].filter(Boolean).join(' '));
+ if(inferred&&!['Sem categoria','Outros'].includes(inferred))return inferred;
+ if(existing&&!['Sem categoria','Outros'].includes(existing))return existing;
+ return 'Outros';
+}
 function marketOverview(purchases,receipts,today,selected){
  const linked=new Set(purchases.map(p=>p.receiptId).filter(Boolean));
  const records=[...purchases,...receipts.filter(r=>!linked.has(r.id)&&receiptKnownTotal(r))]
@@ -1972,11 +1988,22 @@ function marketOverview(purchases,receipts,today,selected){
   for(const item of row.items||[]){
    const cents=item.totalCents??C.lineTotal(item);
    if(!Number.isFinite(cents)||cents<=0)continue;
-   const category=item.category&&!['Sem categoria','Mercearia','Outros'].includes(item.category)?item.category:fiscalCategory(item.name||'');
+   const category=marketItemCategory(item);
    categories.set(category,(categories.get(category)||0)+cents);
   }
  }
  return {months,active,current,previousTotal:sum(previous),hasComparison:Boolean(previous.length&&active.rows.length),categories:[...categories].sort((a,b)=>b[1]-a[1])};
+}
+function marketCategoryModal(name){
+ const overview=marketOverview(visiblePurchases(),state.receipts,marketDay(),marketMonth);
+ const rows=overview.active.rows.flatMap(purchase=>(purchase.items||[]).map((item,index)=>({purchase,item,index})))
+  .filter(({item})=>marketItemCategory(item)===name);
+ const total=rows.reduce((sum,{item})=>sum+(item.totalCents??C.lineTotal(item)),0);
+ return `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="modal-handle"></div>
+ <div class="row spread"><div><h2 class="modal-title">${esc(name)}</h2><p class="small muted mt-6">${esc(marketMonthLabel(overview.active.id))} · ${rows.length} itens</p></div><button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button></div>
+ <div class="soft-card mt-14"><span class="small muted">Total dos itens</span><div class="display mt-6">${money(total)}</div></div>
+ <p class="small muted mt-14">Toque em um item para corrigir a categoria.</p><div class="mt-14">${rows.map(({purchase,item,index})=>`<button type="button" class="market-category-item" data-action="market-category-edit" data-id="${esc(purchase.id)}" data-index="${index}" data-receipt="${state.purchases.includes(purchase)?'false':'true'}">
+ <span class="flex1"><strong>${esc(item.name||item.originalName||'Produto')}</strong><small>${esc(purchase.store||'Compra')} · ${fmtDate(purchase.date)} · ${qtyDisplay(item.qty)} ${esc(item.unit||'un')}</small></span><b>${money(item.totalCents??C.lineTotal(item))}</b></button>`).join('')}</div></section></div>`;
 }
 function marketMonthLabel(id,short=false){
  return new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',month:short?'short':'long',...(short?{}:{year:'numeric'})}).format(new Date(id+'-01T00:00:00Z')).replace(/\.$/,'');
@@ -1991,8 +2018,7 @@ function home(){
  const preview=estimatedListTotal(pending,listPriceReferences(pending));
  const recent=purchases.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,2);
  const categoryTotal=categories.reduce((sum,row)=>sum+row[1],0);
- const top=categories.slice(0,4),others=categoryTotal-top.reduce((sum,row)=>sum+row[1],0);
- if(others)top.push(['Demais categorias',others]);
+ const top=categories;
  return `${header()}
  <div class="market-home-head"><h1 class="page-title">Meu mercado</h1><button class="btn btn-soft btn-sm" data-action="nav" data-to="note">${icon('scan',17)} Importar nota</button></div>
  <section class="market-home-overview" aria-labelledby="market-home-month">
@@ -2006,7 +2032,7 @@ function home(){
   ${l?`<button class="btn btn-primary btn-sm" data-action="nav" data-to="list" data-list-id="${esc(l.id)}">Abrir lista ${icon('forward',15)}</button>`:`<button class="btn btn-primary btn-sm" data-action="new-list">Criar lista</button>`}
  </section>
  ${categories.length?`<section class="market-home-categories" aria-labelledby="market-category-title"><h2 id="market-category-title">Onde você gastou</h2><p>Valor dos itens por categoria, antes dos descontos da compra.</p>
-  <ul>${top.map(([name,cents])=>`<li><span>${esc(name)}</span><strong>${money(cents)}</strong><div class="market-category-track" aria-hidden="true"><i style="--bar-height:${(cents/categoryTotal*100).toFixed(1)}%"></i></div></li>`).join('')}</ul></section>`:''}
+  <ul>${top.map(([name,cents])=>`<li><button type="button" class="market-category-button" data-action="market-category" data-category="${esc(name)}"><span>${esc(name)}</span><strong>${money(cents)} ›</strong><span class="market-category-track" aria-hidden="true"><i style="--bar-height:${(cents/categoryTotal*100).toFixed(1)}%"></i></span></button></li>`).join('')}</ul></section>`:''}
  <div class="market-home-actions">${pending.length?`<button class="btn btn-soft btn-sm" data-action="nav" data-to="purchase" data-list-id="${esc(l.id)}">${icon('cart',17)} No mercado</button>`:''}<button class="btn btn-soft btn-sm" data-action="catalog-browse">${icon('search',17)} Buscar no catálogo</button><button class="btn btn-soft btn-sm" data-action="nav" data-to="history">${icon('clock',17)} Histórico</button></div>
  ${recent.length?`<div class="section-head"><h2>Últimas compras</h2></div><div class="history-entries">${recent.map(historyCard).join('')}</div>`:''}`;
 }
@@ -2051,7 +2077,7 @@ function renderItems(items,mode='list',estimates=new Map()){return items.map((i,
  const product=cartPresentation(i),estimate=estimates.get(i.id);
  return `<div class="item-row ${i.status==='bought'?'bought':''} ${i.id===lastAnimatedItemId&&(Date.now()-lastAnimationTime<1500)?'fresh':''}" style="--i:${Math.min(index,8)}" data-item-id="${i.id}"><button class="check-circle ${i.status==='bought'?'checked':''}" data-action="toggle-item" data-id="${i.id}" aria-label="${i.status==='bought'?'Desmarcar':'Marcar como comprado'} ${esc(i.name)}">${i.status==='bought'?icon('check',18):''}</button><div class="item-icon">${listProductArtwork(i)}</div><div class="flex1"><div class="item-name" title="${esc(product.name)}">${esc(product.name)}</div><div class="item-meta">${esc(product.category)} · ${qtyDisplay(i.qty)} ${esc(i.unit)} ${i.status==='missing'?'· Não tinha':i.status==='later'?'· Depois':''}</div>${estimate&&!estimate.exact&&C.normalize(estimate.label)!==C.normalize(i.name)?`<div class="item-meta">Base: ${esc(estimate.label)}</div>`:''}</div><button type="button" class="item-total lumo-price-tap" data-action="price-quick" data-id="${i.id}" aria-label="Definir preço de ${esc(i.name)}">${i.unitPriceCents?money(C.lineTotal(i)):estimate?money(C.lineTotal({...i,unitPriceCents:estimate.cents})):'—'}<span>${i.unitPriceCents?`${money(i.unitPriceCents)}/${esc(i.unit)}`:estimate?`${estimate.exact?'Histórico':'Referência'} · ${money(estimate.cents)}/${esc(i.unit)}`:'sem preço'}</span></button><button class="mini-btn" data-action="edit-item" data-id="${i.id}" aria-label="Editar ${esc(i.name)}">${icon('edit')}</button></div>`;}).join('');}
 function marketPendingSections(items,estimates){
- const order=['Hortifruti','Padaria','Carnes','Frios e embutidos','Laticínios','Ovos','Congelados','Mercearia','Massas','Conservas','Temperos e especiarias','Molhos','Óleos e azeites','Biscoitos','Doces e chocolates','Bebidas','Higiene pessoal','Higiene e limpeza','Farmácia','Outros'];
+ const order=['Hortifruti','Padaria','Carnes','Frios e embutidos','Laticínios','Ovos','Congelados','Mercearia','Massas','Conservas','Temperos e especiarias','Molhos','Óleos e azeites','Biscoitos','Doces e chocolates','Bebidas','Higiene pessoal','Higiene e limpeza','Farmácia'];
  const sections=new Map();
  for(const item of items){
   const sector=fiscalCategory(cartPresentation(item).name);
@@ -2868,6 +2894,7 @@ case'photo-links-review':{
 case'fiscal-review-choose':return fiscalChooseNote(d);
 case'fiscal-review':return fiscalComparisonModal(d);
 case'fiscal-review-pair':return fiscalPairModal(d);
+case'market-category':return marketCategoryModal(d.category);
 case'backup-confirm':return formModal('Restaurar backup',`<p>Isso substituirá todas as listas, compras e notas guardadas neste navegador.</p><p class="small muted mt-14">Arquivo: ${esc(d.fileName)}</p>`,'Restaurar dados','Cancelar','backup-confirm');
 default:return ''}}
 function captureReceiptDraft(){const f=document.querySelector('[data-form=receipt-review]');if(!f||!draftReceipt)return;const x=getForm(f);draftReceipt.store=x.store?.trim()||draftReceipt.store;draftReceipt.date=x.date||draftReceipt.date;draftReceipt.totalConfirmed=String(x.total||'').trim()!=='';draftReceipt.totalCents=draftReceipt.totalConfirmed?C.toCents(x.total):0;draftReceipt.payment=x.payment||draftReceipt.payment;}
@@ -2923,7 +2950,7 @@ async function fiscalMuffatoEntries(items){
   });
  }catch{return [];}finally{clearTimeout(timer);}
 }
-const FISCAL_CATEGORIES=['Sem categoria','Mercearia','Padaria','Lanches','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
+const FISCAL_CATEGORIES=['Outros','Mercearia','Padaria','Lanches','Doces e chocolates','Ovos','Massas','Laticínios','Frios e embutidos','Carnes','Hortifruti','Congelados','Biscoitos','Temperos e especiarias','Conservas','Óleos e azeites','Molhos','Higiene pessoal','Higiene e limpeza','Bebidas','Farmácia','Outros'];
 function fiscalDisplayName(value){
  const words={MACARR:'Macarrão',COGUMEL:'Cogumelo',REQ:'Requeijão',BISC:'Biscoito',PERDIG:'Perdigão',SASSAMI:'Sassami',HAMB:'Hambúrguer',LASANH:'Lasanha',CATCHUP:'Ketchup',CHA:'Chá',LEAO:'Leão',NESTLE:'Nestlé',PAO:'Pão',PAPAPA:'Papapá',ACUCAR:'Açúcar',OLEO:'Óleo',FEIJAO:'Feijão',CAFE:'Café'};
  const raw=String(value||'').replace(/^(?:#\d+)+#/,'').replace(/\s+Vl\.\s*Total\.?$/i,'').replace(/_+$/,'').trim().replace(/\s+/g,' ');
@@ -2998,7 +3025,7 @@ function fiscalCategory(name){
   ['Hortifruti',/\b(uva|cenoura|alho|brocolis|pepino|abobrinha|limao|pera|mamao|laranja)\b/]
  ];
  const generic=C.category(name);
- const fallback=generic==='Mercearia'&&!/\b(arroz|feijao|sal|acucar|farinha|macarrao|aveia|milho|farofa|fuba)\b/.test(n)?'Sem categoria':generic;
+ const fallback=generic==='Mercearia'&&!/\b(arroz|feijao|sal|acucar|farinha|macarrao|aveia|milho|farofa|fuba)\b/.test(n)?'Outros':generic;
  return groups.find(([,pattern])=>pattern.test(n))?.[0]||fallback;
 }
 function fiscalItemsForStore(receipt){
@@ -3564,6 +3591,13 @@ case'link-purchase-receipt':{
 case'unlink-purchase-receipt':{
  const cart=state.purchases.find(p=>p.id===id);
  if(cart&&receiptPurchaseForCart(cart)){change(()=>{delete cart.unifiedInto;});toast('Carrinho desvinculado.');}
+ break;
+}
+case'market-category':showModal('market-category',{category:el.dataset.category});break;
+case'market-category-edit':{
+ const index=Number(el.dataset.index);
+ if(el.dataset.receipt==='true')showModal('receipt-item-saved',{id,index});
+ else showModal('purchase-item',{id,index});
  break;
 }
 case'market-month':{
